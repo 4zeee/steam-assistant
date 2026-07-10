@@ -9,6 +9,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
   const [cmpA, setCmpA] = useState("");
   const [cmpB, setCmpB] = useState("");
   const [addSel, setAddSel] = useState("");
+  const [minCopies, setMinCopies] = useState(1);
   const fmt = (cents) => money(cents, currency);
 
   const members = list.filter((a) => familyIds.includes(a.steamid));
@@ -19,14 +20,20 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
   const candidate = candidateId ? list.find((a) => a.steamid === candidateId) : null;
   const added = candidate && fullStats ? newGamesIfAdded(candidate.games, fullStats.unionAppIds) : null;
 
-  // Co-op / multiplayer games every family member owns.
-  let playTogether = [];
-  if (members.length >= 2) {
-    const ownedByAll = members.map((a) => new Set(a.games.map((g) => g.appid)));
-    playTogether = members[0].games
-      .filter((g) => (g.coop || g.multiplayer) && ownedByAll.every((s) => s.has(g.appid)))
-      .sort((a, b) => (b.reviewPercent ?? 0) - (a.reviewPercent ?? 0));
+  // Co-op / multiplayer games across the family, with how many members own a copy.
+  const mpByApp = new Map();
+  for (const m of members) {
+    for (const g of m.games) {
+      if (!(g.coop || g.multiplayer)) continue;
+      const e = mpByApp.get(g.appid) || { game: g, owners: 0 };
+      e.owners += 1;
+      mpByApp.set(g.appid, e);
+    }
   }
+  const threshold = Math.min(minCopies, members.length);
+  const playTogether = [...mpByApp.values()]
+    .filter((e) => e.owners >= threshold)
+    .sort((a, b) => b.owners - a.owners || (b.game.reviewPercent ?? 0) - (a.game.reviewPercent ?? 0));
 
   const A = members.find((m) => m.steamid === cmpA) || members[0];
   const B = members.find((m) => m.steamid === cmpB) || members[1];
@@ -86,14 +93,26 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
 
           {members.length >= 2 && (
             <>
-              <h2 className="section-title">Play together — co-op / multiplayer everyone owns ({playTogether.length})</h2>
+              <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span>Play together — co-op / multiplayer ({playTogether.length})</span>
+                <div className="copies-select">
+                  <span>owned by at least</span>
+                  <select value={minCopies} onChange={(e) => setMinCopies(Number(e.target.value))}>
+                    {Array.from({ length: members.length }, (_, i) => i + 1).map((n) => (
+                      <option key={n} value={n}>{n === members.length ? `all ${n}` : n}</option>
+                    ))}
+                  </select>
+                  <span>{threshold === 1 ? "member" : "members"}</span>
+                </div>
+              </h2>
               {playTogether.length === 0 ? (
-                <div className="empty-panel muted">No co-op or multiplayer games owned by all {members.length} members.</div>
+                <div className="empty-panel muted">No co-op or multiplayer games owned by at least {threshold} member{threshold !== 1 ? "s" : ""}.</div>
               ) : (
                 <div className="game-grid">
-                  {playTogether.slice(0, 30).map((g) => (
+                  {playTogether.slice(0, 30).map(({ game: g, owners }) => (
                     <a key={g.appid} className="game-capsule" href={g.storeUrl} target="_blank" rel="noreferrer">
                       <img src={g.headerUrl} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+                      <span className="copies-badge" title={`${owners} of ${members.length} members own a copy`}>{owners}×</span>
                       <span>{g.name}{g.coop ? " · co-op" : " · MP"}</span>
                     </a>
                   ))}

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { appendFile, mkdir } from "node:fs/promises";
 import dotenv from "dotenv";
 // Load server/.env regardless of the process working directory.
 dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".env") });
@@ -256,6 +257,28 @@ app.get("/api/rarest", async (req, res) => {
     const status = err instanceof SteamError ? err.status : 500;
     if (status >= 500) console.error("[/api/rarest]", err);
     res.status(status).json({ error: err.message || "Unexpected error" });
+  }
+});
+
+// POST /api/feedback — append user feedback to a local log.
+const FEEDBACK_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".cache");
+app.post("/api/feedback", async (req, res) => {
+  try {
+    const { message, category, email } = req.body || {};
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ error: "Please enter some feedback first." });
+    }
+    const entry = {
+      at: new Date().toISOString(),
+      category: String(category || "general").slice(0, 40),
+      email: email ? String(email).slice(0, 200) : null,
+      message: String(message).slice(0, 5000),
+    };
+    await mkdir(FEEDBACK_DIR, { recursive: true });
+    await appendFile(path.join(FEEDBACK_DIR, "feedback.jsonl"), JSON.stringify(entry) + "\n");
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 

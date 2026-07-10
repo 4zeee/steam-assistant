@@ -26,6 +26,17 @@ export async function searchPrices(q) {
   return data.results || [];
 }
 
+export async function submitFeedback(payload) {
+  const res = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
 export async function fetchRarest(steamid) {
   const res = await fetch(`/api/rarest?steamid=${encodeURIComponent(steamid)}`);
   const data = await res.json();

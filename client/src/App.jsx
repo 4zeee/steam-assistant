@@ -7,6 +7,9 @@ import { useNotifications } from "./state/useNotifications.js";
 import Sidebar from "./components/Sidebar.jsx";
 import Icon from "./components/Icon.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
+import TopBar from "./components/TopBar.jsx";
+import Modal from "./components/Modal.jsx";
+import FeedbackForm from "./components/FeedbackForm.jsx";
 import LibraryView from "./views/LibraryView.jsx";
 import ValueView from "./views/ValueView.jsx";
 import InsightsView from "./views/InsightsView.jsx";
@@ -37,6 +40,10 @@ export default function App() {
   const notif = useNotifications(watch.items, wl.prices);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [priceTarget, setPriceTarget] = useState(null);
+  const [navOpen, setNavOpen] = useState(() => localStorage.getItem("steamAssistant.navOpen") !== "0");
+  const [modal, setModal] = useState(null); // "help" | "feedback" | "support"
+
+  useEffect(() => localStorage.setItem("steamAssistant.navOpen", navOpen ? "1" : "0"), [navOpen]);
 
   const hasAccounts = acc.list.length > 0;
   const currency = acc.region.currency;
@@ -67,7 +74,14 @@ export default function App() {
   const bgVideo = bgWebm || bgMp4;
 
   return (
-    <div className="layout">
+    <div className="app-shell">
+      <TopBar
+        onToggleSidebar={() => setNavOpen((o) => !o)}
+        onHelp={() => setModal("help")}
+        onFeedback={() => setModal("feedback")}
+        onSupport={() => setModal("support")}
+      />
+      <div className={`layout ${navOpen ? "" : "nav-collapsed"}`}>
       {bgVideo ? (
         <>
           {/* key forces the video to reload when the active account changes */}
@@ -157,6 +171,23 @@ export default function App() {
           setCmdOpen(false);
         }}
       />
+      </div>
+
+      {modal === "help" && (
+        <Modal title="Help" onClose={() => setModal(null)}>
+          <div className="modal-placeholder">Help & guides are coming soon.</div>
+        </Modal>
+      )}
+      {modal === "feedback" && (
+        <Modal title="Send feedback" onClose={() => setModal(null)}>
+          <FeedbackForm />
+        </Modal>
+      )}
+      {modal === "support" && (
+        <Modal title="Support Us" onClose={() => setModal(null)}>
+          <div className="modal-placeholder">Ways to support the project are coming soon.</div>
+        </Modal>
+      )}
     </div>
   );
 }

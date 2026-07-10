@@ -92,6 +92,16 @@ const PATHS = {
     </>
   ),
   chevron: <path d="M6 9l6 6 6-6" />,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.2 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 3.8" />
+      <circle cx="12" cy="17.5" r="0.6" fill="currentColor" stroke="none" />
+    </>
+  ),
+  heart: <path d="M12 20s-7-4.4-9.3-8.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 9.3 5.4C19 15.6 12 20 12 20z" />,
+  send: <path d="M4 12l16-8-6 16-3-6-7-2z" />,
   star: <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />,
   bell: (
     <>
