@@ -2,8 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useAccounts } from "./state/useAccounts.js";
 import { useWatchlist } from "./state/useWatchlist.js";
 import { useWatchlistPrices } from "./state/useWatchlistPrices.js";
+import { useTheme } from "./state/useTheme.js";
+import { useNotifications } from "./state/useNotifications.js";
 import Sidebar from "./components/Sidebar.jsx";
 import Icon from "./components/Icon.jsx";
+import CommandPalette from "./components/CommandPalette.jsx";
 import LibraryView from "./views/LibraryView.jsx";
 import ValueView from "./views/ValueView.jsx";
 import InsightsView from "./views/InsightsView.jsx";
@@ -12,13 +15,28 @@ import FamilyView from "./views/FamilyView.jsx";
 import BacklogView from "./views/BacklogView.jsx";
 
 const LS_VIEW = "steamAssistant.view";
+const LS_FAMILY = "steamAssistant.family";
 
 export default function App() {
   const acc = useAccounts();
   const [view, setView] = useState(() => localStorage.getItem(LS_VIEW) || "library");
-  const watch = useWatchlist();
+  const [familyIds, setFamilyIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(LS_FAMILY)) || [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => localStorage.setItem(LS_FAMILY, JSON.stringify(familyIds)), [familyIds]);
+  const addMember = (sid) => setFamilyIds((f) => (f.includes(sid) ? f : [...f, sid]));
+  const removeMember = (sid) => setFamilyIds((f) => f.filter((x) => x !== sid));
   const country = acc.region.cc.toUpperCase();
+  const watch = useWatchlist(acc.activeId, country);
   const wl = useWatchlistPrices(watch.items, country);
+  const theme = useTheme();
+  const notif = useNotifications(watch.items, wl.prices);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [priceTarget, setPriceTarget] = useState(null);
 
   const hasAccounts = acc.list.length > 0;
   const currency = acc.region.currency;
@@ -27,8 +45,46 @@ export default function App() {
     localStorage.setItem(LS_VIEW, view);
   }, [view]);
 
+  // ⌘K / Ctrl-K opens the command palette.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const bg = acc.active?.profile;
+  // The profile backdrop is a dark photo — skip it in light mode so dark text on
+  // transparent areas stays readable.
+  const showBackdrop = theme.mode !== "light";
+  const bgWebm = showBackdrop ? bg?.appBackgroundVideoWebm : null;
+  const bgMp4 = showBackdrop ? bg?.appBackgroundVideoMp4 : null;
+  const bgImage = showBackdrop ? bg?.appBackgroundImage : null;
+  const bgVideo = bgWebm || bgMp4;
+
   return (
     <div className="layout">
+      {bgVideo ? (
+        <>
+          {/* key forces the video to reload when the active account changes */}
+          <video className="app-backdrop-video" key={bgVideo} autoPlay loop muted playsInline poster={bgImage || undefined}>
+            {bgWebm && <source src={bgWebm} type="video/webm" />}
+            {bgMp4 && <source src={bgMp4} type="video/mp4" />}
+          </video>
+          <div className="app-backdrop-scrim" />
+        </>
+      ) : bgImage ? (
+        <div
+          className="app-backdrop"
+          style={{
+            backgroundImage: `linear-gradient(rgba(14,18,24,0.4), rgba(14,18,24,0.56)), url("${bgImage}")`,
+          }}
+        />
+      ) : null}
       <Sidebar
         view={view}
         onView={setView}
@@ -45,6 +101,10 @@ export default function App() {
         region={acc.region}
         onRegion={acc.changeRegion}
         watchAlerts={wl.alertCount}
+        themeMode={theme.mode}
+        onThemeMode={theme.setMode}
+        accent={theme.accent}
+        onAccent={theme.setAccent}
       />
 
       <main className="main">
@@ -55,7 +115,7 @@ export default function App() {
         ) : view === "value" ? (
           <ValueView account={acc.active} currency={currency} />
         ) : view === "insights" ? (
-          <InsightsView account={acc.active} />
+          <InsightsView account={acc.active} currency={currency} />
         ) : view === "prices" ? (
           <PricesView
             country={country}
@@ -64,9 +124,18 @@ export default function App() {
             steamid={acc.active?.steamid}
             watch={watch}
             watchPrices={wl.prices}
+            target={priceTarget}
+            alertsEnabled={notif.enabled}
+            onToggleAlerts={notif.toggle}
           />
         ) : view === "family" ? (
-          <FamilyView list={acc.list} currency={currency} />
+          <FamilyView
+            list={acc.list}
+            familyIds={familyIds}
+            onAddMember={addMember}
+            onRemoveMember={removeMember}
+            currency={currency}
+          />
         ) : view === "backlog" ? (
           <BacklogView account={acc.active} />
         ) : null}
@@ -77,6 +146,17 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        games={acc.active?.games || []}
+        onPick={(g) => {
+          setView("prices");
+          setPriceTarget({ appid: g.appid, title: g.name });
+          setCmdOpen(false);
+        }}
+      />
     </div>
   );
 }

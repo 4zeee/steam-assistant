@@ -22,7 +22,7 @@ const TWO_HOURS_MIN = 120;
 // Suggested status from playtime + recency. `recentSet` is the set of appids the
 // player has most-recently played (the "recent 5").
 //   100% achievements      -> completed
-//   never played (0 min)   -> unplayed  (NEVER grouped with abandoned)
+//   never played (0 min)   -> unplayed  (kept separate from abandoned)
 //   >= 2 h                  -> in progress
 //   < 2 h & recently played -> in progress
 //   < 2 h & not recent      -> abandoned

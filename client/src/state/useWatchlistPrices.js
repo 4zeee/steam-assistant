@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchBulkPrices } from "../api.js";
 
-// Fetch current price / all-time low / MSRP for the whole watchlist in ONE
-// batched request, and derive how many are "alerting" (at/below all-time low or
-// the user's target). Returns prices keyed by watchlist item key.
+// Fetch current price / all-time low / MSRP for the whole watchlist in one
+// batched request, and derive how many are alerting (at/below all-time low or
+// the user's target). Keyed by watchlist item key.
 export function useWatchlistPrices(items, country) {
   const [prices, setPrices] = useState({}); // key -> { currentCents, lowCents, msrpCents, currency }
 

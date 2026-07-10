@@ -79,6 +79,7 @@ export default function LibraryView({ account }) {
   return (
     <div className="view">
       <ProfileHero
+        key={account.steamid}
         profile={account.profile}
         subtitle={`${account.count} games in library`}
       />

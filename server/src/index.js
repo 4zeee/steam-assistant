@@ -9,8 +9,10 @@ import {
   resolveSteamId,
   getPlayerSummary,
   getMiniProfile,
+  getEquippedProfileBackground,
   getWishlistAppids,
   getStoreItems,
+  getRarestAchievements,
   buildLibrary,
   SteamError,
 } from "./steam.js";
@@ -29,8 +31,8 @@ const PORT = process.env.PORT || 3001;
 
 if (!process.env.STEAM_API_KEY) {
   console.warn(
-    "\n⚠️  STEAM_API_KEY is not set. Copy server/.env.example to server/.env and add your key.\n" +
-      "   Get one free at https://steamcommunity.com/dev/apikey\n",
+    "STEAM_API_KEY is not set. Copy server/.env.example to server/.env and add your key " +
+      "(get one free at https://steamcommunity.com/dev/apikey).",
   );
 }
 
@@ -47,9 +49,10 @@ const normalizeCc = (raw) =>
 // Assemble the full library payload. onProgress(done,total) is called as games enrich.
 async function assembleLibrary(steamidInput, cc, fresh, onProgress) {
   const steamid = await resolveSteamId(steamidInput);
-  const [profile, mini, games] = await Promise.all([
+  const [profile, mini, profileBg, games] = await Promise.all([
     getPlayerSummary(steamid).catch(() => null),
     getMiniProfile(steamid).catch(() => null),
+    getEquippedProfileBackground(steamid).catch(() => null),
     buildLibrary(steamid, { cc, fresh, onProgress }),
   ]);
   const currency = games.find((g) => g.currency)?.currency || null;
@@ -68,6 +71,9 @@ async function assembleLibrary(steamidInput, cc, fresh, onProgress) {
           backgroundImage: mini?.backgroundImage ?? null,
           avatarFrame: mini?.avatarFrame ?? null,
           favoriteBadge: mini?.favoriteBadge ?? null,
+          appBackgroundImage: profileBg?.image ?? null,
+          appBackgroundVideoWebm: profileBg?.videoWebm ?? null,
+          appBackgroundVideoMp4: profileBg?.videoMp4 ?? null,
         }
       : null,
     count: games.length,
@@ -241,6 +247,18 @@ app.get("/api/price", async (req, res) => {
   }
 });
 
+// GET /api/rarest?steamid= -> the player's rarest earned achievements
+app.get("/api/rarest", async (req, res) => {
+  try {
+    const steamid = await resolveSteamId(req.query.steamid);
+    res.json({ achievements: await getRarestAchievements(steamid) });
+  } catch (err) {
+    const status = err instanceof SteamError ? err.status : 500;
+    if (status >= 500) console.error("[/api/rarest]", err);
+    res.status(status).json({ error: err.message || "Unexpected error" });
+  }
+});
+
 app.listen(PORT, () => {
-  console.log(`🎮 Steam Assistant API listening on http://localhost:${PORT}`);
+  console.log(`Steam Assistant API listening on http://localhost:${PORT}`);
 });

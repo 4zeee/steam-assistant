@@ -26,6 +26,13 @@ export async function searchPrices(q) {
   return data.results || [];
 }
 
+export async function fetchRarest(steamid) {
+  const res = await fetch(`/api/rarest?steamid=${encodeURIComponent(steamid)}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data.achievements || [];
+}
+
 export async function fetchWishlist(steamid, country) {
   const qs = new URLSearchParams({ steamid });
   if (country) qs.set("cc", country);

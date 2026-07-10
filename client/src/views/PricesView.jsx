@@ -3,12 +3,22 @@ import PageTitle from "../components/PageTitle.jsx";
 import Icon from "../components/Icon.jsx";
 import StatCard from "../components/StatCard.jsx";
 import PriceChart from "../components/PriceChart.jsx";
-import { priceConfig, searchPrices, fetchPrice, fetchWishlist } from "../api.js";
+import { priceConfig, searchPrices, fetchPrice } from "../api.js";
 
 const money = (cents, currency = "USD") =>
   cents == null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
 
-export default function PricesView({ country = "US", currency = "USD", library = [], steamid, watch, watchPrices = {} }) {
+// "Should I buy now?" verdict from current price vs all-time low.
+function dealVerdict(cur, atl) {
+  if (cur == null || atl == null) return null;
+  if (cur <= atl) return { label: "Great buy — at its all-time low", cls: "good" };
+  const pct = ((cur - atl) / atl) * 100;
+  if (pct <= 15) return { label: `Good buy — ${Math.round(pct)}% above its low`, cls: "good" };
+  if (pct <= 40) return { label: `Okay — ${Math.round(pct)}% above its low`, cls: "ok" };
+  return { label: `Wait — ${Math.round(pct)}% above its low`, cls: "bad" };
+}
+
+export default function PricesView({ country = "US", currency = "USD", library = [], steamid, watch, watchPrices = {}, target, alertsEnabled, onToggleAlerts }) {
   const [configured, setConfigured] = useState(true);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -64,13 +74,8 @@ export default function PricesView({ country = "US", currency = "USD", library =
     setImporting(true);
     setImportMsg(null);
     try {
-      const games = await fetchWishlist(steamid, country);
-      if (!games.length) {
-        setImportMsg("Wishlist is empty or private.");
-      } else {
-        watch.addMany(games);
-        setImportMsg(`Imported ${games.length} wishlist games.`);
-      }
+      const { count } = await watch.syncWishlist();
+      setImportMsg(count ? `Synced ${count} wishlist games.` : "Wishlist is empty or private.");
     } catch (err) {
       setImportMsg(err.message);
     } finally {
@@ -85,6 +90,12 @@ export default function PricesView({ country = "US", currency = "USD", library =
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [country]);
+
+  // Load a game requested from elsewhere (e.g. the ⌘K command palette).
+  useEffect(() => {
+    if (target && (target.appid || target.id)) loadGame(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
 
   const cur = report?.current;
   const repCurrency = cur?.price?.currency || currency;
@@ -152,7 +163,7 @@ export default function PricesView({ country = "US", currency = "USD", library =
         </>
       )}
 
-      {error && <div className="empty-panel" style={{ marginTop: 16 }}>⚠️ {error}</div>}
+      {error && <div className="empty-panel" style={{ marginTop: 16 }}>{error}</div>}
       {loading && <div className="empty-panel" style={{ marginTop: 16 }}>Loading price data…</div>}
 
       {/* Report */}
@@ -182,7 +193,10 @@ export default function PricesView({ country = "US", currency = "USD", library =
               ) : (
                 <div className="muted">No current deals found.</div>
               )}
-              {atAllTimeLow && <div className="pr-atl-flag">At all-time low</div>}
+              {(() => {
+                const v = dealVerdict(atNow, atl);
+                return v ? <div className={`deal-verdict ${v.cls}`}>{v.label}</div> : null;
+              })()}
             </div>
             <WatchButton watch={watch} game={report.game} />
           </div>
@@ -241,6 +255,8 @@ export default function PricesView({ country = "US", currency = "USD", library =
         importing={importing}
         importMsg={importMsg}
         canImport={Boolean(steamid)}
+        alertsEnabled={alertsEnabled}
+        onToggleAlerts={onToggleAlerts}
       />
     </div>
   );
@@ -259,7 +275,24 @@ function WatchButton({ watch, game }) {
   );
 }
 
-function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importMsg, canImport }) {
+function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importMsg, canImport, alertsEnabled, onToggleAlerts }) {
+  // Wishlist totals + games currently discounted below MSRP.
+  const summary = watch.items.reduce(
+    (acc, it) => {
+      const r = rows[it.key];
+      if (!r) return acc;
+      if (r.currentCents != null) acc.now += r.currentCents;
+      if (r.lowCents != null) acc.low += r.lowCents;
+      const msrp = r.msrpCents ?? it.msrpCents;
+      if (r.currentCents != null && msrp != null && r.currentCents < msrp) {
+        acc.deals.push({ it, cur: r.currentCents, msrp, cc: r.currency || currency, cut: Math.round(((msrp - r.currentCents) / msrp) * 100) });
+      }
+      return acc;
+    },
+    { now: 0, low: 0, deals: [] },
+  );
+  summary.deals.sort((a, b) => b.cut - a.cut);
+
   return (
     <>
       <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -268,15 +301,40 @@ function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importM
         </span>
         {canImport && (
           <button className="ghost-btn" onClick={onImport} disabled={importing} style={{ textTransform: "none", letterSpacing: 0 }}>
-            <Icon name="download" size={13} /> {importing ? "Importing…" : "Import Steam wishlist"}
+            <Icon name="download" size={13} /> {importing ? "Syncing…" : "Sync wishlist"}
           </button>
         )}
+        <button className={`ghost-btn ${alertsEnabled ? "on" : ""}`} onClick={onToggleAlerts} style={{ textTransform: "none", letterSpacing: 0 }}>
+          <Icon name="bell" size={13} /> {alertsEnabled ? "Alerts on" : "Alerts off"}
+        </button>
         {importMsg && <span className="muted small" style={{ textTransform: "none", letterSpacing: 0 }}>{importMsg}</span>}
       </h2>
+
+      {watch.items.length > 0 && (
+        <>
+          <div className="stat-grid" style={{ marginBottom: 14 }}>
+            <StatCard label="Wishlist cost now" value={money(summary.now, currency)} sub={`${watch.items.length} games tracked`} accent="var(--accent)" />
+            <StatCard label="At all-time lows" value={money(summary.low, currency)} sub="if each hit its record low" accent="var(--teal)" />
+            <StatCard label="On sale right now" value={summary.deals.length} sub={summary.deals.length ? `save ${money(summary.deals.reduce((s, d) => s + (d.msrp - d.cur), 0), currency)} vs MSRP` : "no active discounts"} accent="var(--good)" />
+          </div>
+          {summary.deals.length > 0 && (
+            <div className="deal-feed">
+              {summary.deals.slice(0, 8).map((d) => (
+                <button key={d.it.key} className="deal-chip" onClick={() => onOpen({ id: d.it.id, appid: d.it.appid, title: d.it.title })}>
+                  <span className="deal-cut">−{d.cut}%</span>
+                  <span className="deal-name">{d.it.title || `App ${d.it.appid}`}</span>
+                  <span className="deal-price">{money(d.cur, d.cc)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
       {watch.items.length === 0 ? (
         <div className="empty-panel">
-          Nothing on your watchlist yet. Search a game and hit <strong>Watch price</strong>
-          {canImport && <>, or import your Steam wishlist</>}.
+          Nothing on this profile's watchlist yet. Search a game and hit <strong>Watch price</strong>
+          {canImport && <>, or sync the Steam wishlist</>}.
         </div>
       ) : (
       <table className="library compact">

@@ -3,10 +3,28 @@ import PageTitle from "../components/PageTitle.jsx";
 import BarList from "../components/BarList.jsx";
 import StatCard from "../components/StatCard.jsx";
 import Icon from "../components/Icon.jsx";
+import YearInReview from "../components/YearInReview.jsx";
+import { fetchRarest } from "../api.js";
 import { genreStats, completionBuckets, recommendations, achievementStats } from "../lib/stats.js";
 
-export default function InsightsView({ account }) {
+export default function InsightsView({ account, currency = "USD" }) {
   const [pick, setPick] = useState(0);
+  const [yir, setYir] = useState(false);
+  const [rarest, setRarest] = useState(null);
+  const [rarestLoading, setRarestLoading] = useState(false);
+  const [rarestErr, setRarestErr] = useState(null);
+
+  async function loadRarest() {
+    setRarestLoading(true);
+    setRarestErr(null);
+    try {
+      setRarest(await fetchRarest(account.steamid));
+    } catch (e) {
+      setRarestErr(e.message);
+    } finally {
+      setRarestLoading(false);
+    }
+  }
   const stats = useMemo(() => {
     if (!account) return null;
     return {
@@ -28,7 +46,13 @@ export default function InsightsView({ account }) {
 
   return (
     <div className="view">
-      <PageTitle icon="compass" title={`Insights — ${account.profile?.name}`} />
+      <div className="view-head">
+        <PageTitle icon="compass" title={`Insights — ${account.profile?.name}`} />
+        <button className="ghost-btn" onClick={() => setYir(true)}>
+          <Icon name="star" size={14} /> Year in review
+        </button>
+      </div>
+      {yir && <YearInReview account={account} currency={currency} onClose={() => setYir(false)} />}
 
       {/* What to play next */}
       <h2 className="section-title">What to play next</h2>
@@ -124,6 +148,35 @@ export default function InsightsView({ account }) {
         ))}
         {ach.closest.length === 0 && <div className="muted">No in-progress achievement games.</div>}
       </div>
+
+      <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span>Rarest achievements you've earned</span>
+        {rarest == null && (
+          <button className="ghost-btn" onClick={loadRarest} disabled={rarestLoading} style={{ textTransform: "none", letterSpacing: 0 }}>
+            {rarestLoading ? "Scanning…" : "Show"}
+          </button>
+        )}
+      </h2>
+      {rarestErr && <div className="empty-panel">{rarestErr}</div>}
+      {rarest == null && !rarestLoading && !rarestErr && (
+        <div className="empty-panel muted">By global unlock rate — click “Show” to scan your played games (first scan takes a few seconds).</div>
+      )}
+      {rarestLoading && <div className="empty-panel">Scanning your games for their rarest unlocks…</div>}
+      {rarest && rarest.length > 0 && (
+        <div className="rarest-grid">
+          {rarest.map((r, i) => (
+            <div className="rarest-card" key={`${r.appid}-${i}`}>
+              {r.icon ? <img src={r.icon} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /> : <div className="rarest-noimg" />}
+              <div className="rarest-info">
+                <div className="rarest-name" title={r.name}>{r.name}</div>
+                <div className="rarest-game" title={r.game}>{r.game}</div>
+              </div>
+              <div className="rarest-pct">{r.percent < 1 ? r.percent.toFixed(1) : Math.round(r.percent)}%</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {rarest && rarest.length === 0 && <div className="empty-panel muted">No global-rate data found for your unlocked achievements.</div>}
     </div>
   );
 }

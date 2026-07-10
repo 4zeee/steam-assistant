@@ -65,8 +65,8 @@ export async function bulkLookupAppids(appids) {
         method: "POST",
         body: group.map((a) => `app/${a}`),
       });
-      // Set EVERY appid in a successful response — null means "not on ITAD".
-      // Absent from the map means the lookup failed (so callers can retry).
+      // Record every appid from a successful response — null means "not on ITAD".
+      // Absent from the map means the lookup failed, so callers can retry.
       for (const a of group) map.set(String(a), res?.[`app/${a}`] || null);
     } catch {
       /* leave this group's appids absent so callers retry instead of caching a miss */

@@ -1,173 +1,169 @@
 import React, { useState } from "react";
 import StatCard from "../components/StatCard.jsx";
 import PageTitle from "../components/PageTitle.jsx";
+import Icon from "../components/Icon.jsx";
 import { familyStats, newGamesIfAdded, compareAccounts, money } from "../lib/stats.js";
 
-export default function FamilyView({ list, currency = "USD" }) {
-  // NOTE: keep all hooks above any early return (rules of hooks). The stat
-  // computations below are plain calls, cheap for a handful of accounts.
-  const [candidateId, setCandidateId] = useState(null);
-  const [cmpA, setCmpA] = useState(0);
-  const [cmpB, setCmpB] = useState(1);
+export default function FamilyView({ list, familyIds = [], onAddMember, onRemoveMember, currency = "USD" }) {
+  const [candidateId, setCandidateId] = useState("");
+  const [cmpA, setCmpA] = useState("");
+  const [cmpB, setCmpB] = useState("");
+  const [addSel, setAddSel] = useState("");
   const fmt = (cents) => money(cents, currency);
 
-  if (list.length === 0) return null;
+  const members = list.filter((a) => familyIds.includes(a.steamid));
+  const nonMembers = list.filter((a) => !familyIds.includes(a.steamid));
 
-  if (list.length === 1) {
-    return (
-      <div className="view">
-        <PageTitle icon="users" title="Family Sharing" />
-        <div className="empty-panel">
-          <p>Only one account is loaded.</p>
-          <p className="muted">
-            Add more accounts from the sidebar to see merged family-library stats,
-            overlap, and how many new games each member contributes.
-          </p>
-        </div>
-      </div>
-    );
+  const fullStats = members.length ? familyStats(members) : null;
+
+  const candidate = candidateId ? list.find((a) => a.steamid === candidateId) : null;
+  const added = candidate && fullStats ? newGamesIfAdded(candidate.games, fullStats.unionAppIds) : null;
+
+  // Co-op / multiplayer games every family member owns.
+  let playTogether = [];
+  if (members.length >= 2) {
+    const ownedByAll = members.map((a) => new Set(a.games.map((g) => g.appid)));
+    playTogether = members[0].games
+      .filter((g) => (g.coop || g.multiplayer) && ownedByAll.every((s) => s.has(g.appid)))
+      .sort((a, b) => (b.reviewPercent ?? 0) - (a.reviewPercent ?? 0));
   }
 
-  // Family = all loaded accounts EXCEPT the candidate being evaluated.
-  const candidate = candidateId ? list.find((a) => a.steamid === candidateId) : null;
-  const familyMembers = candidate
-    ? list.filter((a) => a.steamid !== candidateId)
-    : list;
-
-  const stats = familyStats(familyMembers);
-  const fullStats = familyStats(list);
-  const added = candidate ? newGamesIfAdded(candidate.games, stats.unionAppIds) : null;
+  const A = members.find((m) => m.steamid === cmpA) || members[0];
+  const B = members.find((m) => m.steamid === cmpB) || members[1];
 
   return (
     <div className="view">
       <PageTitle icon="users" title="Family Sharing" />
 
-      <div className="stat-grid">
-        <StatCard label="Unique games in family" value={fullStats.uniqueGames} sub="playable across the family" accent="var(--accent)" />
-        <StatCard label="Shared / duplicate titles" value={fullStats.sharedTitles} sub={`${fullStats.duplicateGames} redundant copies`} />
-        <StatCard label="Combined value" value={fmt(fullStats.combinedValueCents)} sub="unique titles, current prices" accent="var(--good)" />
-        <StatCard label="Combined playtime" value={`${fullStats.combinedHours.toLocaleString()} h`} sub="all members" />
-      </div>
-
-      <h2 className="section-title">Contribution by member</h2>
-      <table className="library compact">
-        <thead>
-          <tr>
-            <th>Member</th>
-            <th className="num">Owned</th>
-            <th className="num">Unique to them</th>
-            <th className="num">Share of family</th>
-          </tr>
-        </thead>
-        <tbody>
-          {fullStats.perAccount.map((a) => (
-            <tr key={a.steamid}>
-              <td>
-                <div className="game-cell">
-                  {a.avatar && <img className="game-icon" src={a.avatar} alt="" />}
-                  {a.name}
-                </div>
-              </td>
-              <td className="num">{a.total}</td>
-              <td className="num">{a.unique}</td>
-              <td className="num">
-                {((a.unique / fullStats.uniqueGames) * 100).toFixed(1)}%
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h2 className="section-title">Compare two accounts</h2>
-      <div className="toolbar">
-        <select className="filter" value={cmpA} onChange={(e) => setCmpA(Number(e.target.value))}>
-          {list.map((a, i) => <option key={a.steamid} value={i}>{a.profile?.name || a.steamid}</option>)}
-        </select>
-        <span className="muted">vs</span>
-        <select className="filter" value={cmpB} onChange={(e) => setCmpB(Number(e.target.value))}>
-          {list.map((a, i) => <option key={a.steamid} value={i}>{a.profile?.name || a.steamid}</option>)}
-        </select>
-      </div>
-      {cmpA !== cmpB && (() => {
-        const A = list[cmpA], B = list[cmpB];
-        const c = compareAccounts(A, B);
-        const nameA = A.profile?.name || "A", nameB = B.profile?.name || "B";
-        return (
-          <>
-            <div className="stat-grid">
-              <StatCard label="Games in common" value={c.commonCount} sub="owned by both" accent="var(--accent)" />
-              <StatCard label={`Only ${nameA}`} value={c.aOnly.length} sub={`${fmt(c.aValueCents)} · ${c.aHours.toLocaleString()} h played`} />
-              <StatCard label={`Only ${nameB}`} value={c.bOnly.length} sub={`${fmt(c.bValueCents)} · ${c.bHours.toLocaleString()} h played`} />
+      {/* Manage members */}
+      <div className="family-manage">
+        <div className="side-label">Your family ({members.length})</div>
+        <div className="family-members">
+          {members.map((m) => (
+            <div className="family-chip" key={m.steamid}>
+              {m.profile?.staticAvatar && <img src={m.profile.staticAvatar} alt="" />}
+              <span>{m.profile?.name || m.steamid}</span>
+              <button onClick={() => onRemoveMember(m.steamid)} title="Remove from family"><Icon name="x" size={13} /></button>
             </div>
-            <table className="library compact">
-              <thead>
-                <tr><th>Shared game</th><th className="num">{nameA} playtime</th><th className="num">{nameB} playtime</th></tr>
-              </thead>
-              <tbody>
-                {c.commonSorted.map((g) => {
-                  const bg = B.games.find((x) => x.appid === g.appid);
-                  return (
-                    <tr key={g.appid}>
-                      <td><div className="game-cell">{g.iconUrl && <img className="game-icon" src={g.iconUrl} alt="" />}{g.name}</div></td>
-                      <td className="num">{g.playtimeHours > 0 ? `${g.playtimeHours} h` : "—"}</td>
-                      <td className="num">{bg?.playtimeHours > 0 ? `${bg.playtimeHours} h` : "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </>
-        );
-      })()}
-
-      <h2 className="section-title">"If we add this account…" simulator</h2>
-      <div className="toolbar">
-        <select
-          className="filter"
-          value={candidateId || ""}
-          onChange={(e) => setCandidateId(e.target.value || null)}
-        >
-          <option value="">— select candidate account —</option>
-          {list.map((a) => (
-            <option key={a.steamid} value={a.steamid}>
-              {a.profile?.name || a.steamid}
-            </option>
           ))}
-        </select>
+          {members.length === 0 && <span className="muted">No members yet — add loaded accounts to build a family.</span>}
+        </div>
+        {nonMembers.length > 0 && (
+          <div className="toolbar" style={{ margin: "10px 0 0" }}>
+            <select className="filter" value={addSel} onChange={(e) => setAddSel(e.target.value)}>
+              <option value="">Select an account…</option>
+              {nonMembers.map((a) => (
+                <option key={a.steamid} value={a.steamid}>{a.profile?.name || a.steamid}</option>
+              ))}
+            </select>
+            <button
+              onClick={() => { if (addSel) { onAddMember(addSel); setAddSel(""); } }}
+              disabled={!addSel}
+            >
+              <Icon name="plus" size={14} /> Add member
+            </button>
+          </div>
+        )}
       </div>
 
-      {candidate && added && (
+      {members.length === 0 ? (
+        <div className="empty-panel" style={{ marginTop: 20 }}>
+          <p>Build your family to see merged libraries, what you can play together, and more.</p>
+          <p className="muted">
+            {list.length === 0
+              ? "Load some accounts from the sidebar first."
+              : "Pick accounts above and add them as members."}
+          </p>
+        </div>
+      ) : (
         <>
           <div className="stat-grid">
-            <StatCard
-              label={`New games ${candidate.profile?.name} adds`}
-              value={added.count}
-              sub={`out of ${candidate.games.length} they own`}
-              accent="var(--accent)"
-            />
-            <StatCard label="Added value" value={fmt(added.valueCents)} sub="new unique titles" accent="var(--good)" />
-            <StatCard
-              label="Family after adding"
-              value={stats.uniqueGames + added.count}
-              sub={`from ${stats.uniqueGames} unique now`}
-            />
+            <StatCard label="Unique games in family" value={fullStats.uniqueGames} sub="playable across the family" accent="var(--accent)" />
+            <StatCard label="Shared / duplicate titles" value={fullStats.sharedTitles} sub={`${fullStats.duplicateGames} redundant copies`} />
+            <StatCard label="Combined value" value={fmt(fullStats.combinedValueCents)} sub="unique titles, current prices" accent="var(--good)" />
+            <StatCard label="Combined playtime" value={`${fullStats.combinedHours.toLocaleString()} h`} sub="all members" />
           </div>
-          <h2 className="section-title">New titles this account brings ({added.count})</h2>
-          <div className="game-grid">
-            {added.games.slice(0, 60).map((g) => (
-              <a key={g.appid} className="game-capsule" href={g.storeUrl} target="_blank" rel="noreferrer">
-                <img
-                  src={g.headerUrl}
-                  alt=""
-                  loading="lazy"
-                  onError={(e) => (e.currentTarget.style.visibility = "hidden")}
-                />
-                <span>{g.name}</span>
-              </a>
-            ))}
-          </div>
-          {added.games.length > 60 && (
-            <p className="muted">…and {added.games.length - 60} more.</p>
+
+          {members.length >= 2 && (
+            <>
+              <h2 className="section-title">Play together — co-op / multiplayer everyone owns ({playTogether.length})</h2>
+              {playTogether.length === 0 ? (
+                <div className="empty-panel muted">No co-op or multiplayer games owned by all {members.length} members.</div>
+              ) : (
+                <div className="game-grid">
+                  {playTogether.slice(0, 30).map((g) => (
+                    <a key={g.appid} className="game-capsule" href={g.storeUrl} target="_blank" rel="noreferrer">
+                      <img src={g.headerUrl} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+                      <span>{g.name}{g.coop ? " · co-op" : " · MP"}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          <h2 className="section-title">Contribution by member</h2>
+          <table className="library compact">
+            <thead>
+              <tr><th>Member</th><th className="num">Owned</th><th className="num">Unique to them</th><th className="num">Share</th></tr>
+            </thead>
+            <tbody>
+              {fullStats.perAccount.map((a) => (
+                <tr key={a.steamid}>
+                  <td><div className="game-cell">{a.avatar && <img className="game-icon" src={a.avatar} alt="" />}{a.name}</div></td>
+                  <td className="num">{a.total}</td>
+                  <td className="num">{a.unique}</td>
+                  <td className="num">{((a.unique / fullStats.uniqueGames) * 100).toFixed(1)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {members.length >= 2 && A && B && (
+            <>
+              <h2 className="section-title">Compare two members</h2>
+              <div className="toolbar">
+                <select className="filter" value={A.steamid} onChange={(e) => setCmpA(e.target.value)}>
+                  {members.map((m) => <option key={m.steamid} value={m.steamid}>{m.profile?.name || m.steamid}</option>)}
+                </select>
+                <span className="muted">vs</span>
+                <select className="filter" value={B.steamid} onChange={(e) => setCmpB(e.target.value)}>
+                  {members.map((m) => <option key={m.steamid} value={m.steamid}>{m.profile?.name || m.steamid}</option>)}
+                </select>
+              </div>
+              {A.steamid !== B.steamid && (() => {
+                const c = compareAccounts(A, B);
+                const nameA = A.profile?.name || "A", nameB = B.profile?.name || "B";
+                return (
+                  <div className="stat-grid">
+                    <StatCard label="Games in common" value={c.commonCount} sub="owned by both" accent="var(--accent)" />
+                    <StatCard label={`Only ${nameA}`} value={c.aOnly.length} sub={`${fmt(c.aValueCents)} · ${c.aHours.toLocaleString()} h`} />
+                    <StatCard label={`Only ${nameB}`} value={c.bOnly.length} sub={`${fmt(c.bValueCents)} · ${c.bHours.toLocaleString()} h`} />
+                  </div>
+                );
+              })()}
+            </>
+          )}
+
+          {nonMembers.length > 0 && (
+            <>
+              <h2 className="section-title">"If we add this account…" simulator</h2>
+              <div className="toolbar">
+                <select className="filter" value={candidateId} onChange={(e) => setCandidateId(e.target.value)}>
+                  <option value="">— pick a loaded account outside the family —</option>
+                  {nonMembers.map((a) => (
+                    <option key={a.steamid} value={a.steamid}>{a.profile?.name || a.steamid}</option>
+                  ))}
+                </select>
+              </div>
+              {candidate && added && (
+                <div className="stat-grid">
+                  <StatCard label={`New games ${candidate.profile?.name} adds`} value={added.count} sub={`of ${candidate.games.length} they own`} accent="var(--accent)" />
+                  <StatCard label="Added value" value={fmt(added.valueCents)} sub="new unique titles" accent="var(--good)" />
+                  <StatCard label="Family after adding" value={fullStats.uniqueGames + added.count} sub={`from ${fullStats.uniqueGames} unique now`} />
+                </div>
+              )}
+            </>
           )}
         </>
       )}

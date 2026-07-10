@@ -163,6 +163,26 @@ export async function getStoreItems(appids, cc) {
   return out;
 }
 
+// The large background equipped on the full Steam profile page (distinct from
+// the mini-profile background). Best-effort; returns null if none/unavailable.
+const COMMUNITY_ASSETS = "https://shared.fastly.steamstatic.com/community_assets/images/";
+export async function getEquippedProfileBackground(steamid) {
+  try {
+    const data = await getJson(
+      `${API}/IPlayerService/GetProfileItemsEquipped/v1/?key=${KEY()}&steamid=${steamid}`,
+    );
+    const bg = data?.response?.profile_background;
+    if (!bg || (!bg.image_large && !bg.movie_webm && !bg.movie_mp4)) return null;
+    return {
+      image: bg.image_large ? COMMUNITY_ASSETS + bg.image_large : null,
+      videoWebm: bg.movie_webm ? COMMUNITY_ASSETS + bg.movie_webm : null,
+      videoMp4: bg.movie_mp4 ? COMMUNITY_ASSETS + bg.movie_mp4 : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getOwnedGames(steamid) {
   const data = await getJson(
     `${API}/IPlayerService/GetOwnedGames/v1/?key=${KEY()}&steamid=${steamid}` +
@@ -218,6 +238,8 @@ async function getGameMeta(appid) {
 // Steam review scores (% positive + label + count) for many games, batched via
 // the store API. Region-independent, cached per appid. Used as the rating
 // fallback when a game has no Metacritic score.
+const COOP_CATS = new Set([9, 38, 39, 44, 24]);
+const MULTI_CATS = new Set([1, 9, 20, 27, 36, 37, 38, 39, 44, 49]);
 async function getReviewScores(appids) {
   const result = new Map();
   const missing = [];
@@ -233,7 +255,7 @@ async function getReviewScores(appids) {
       const input = {
         ids: group.map((a) => ({ appid: a })),
         context: { language: "english", country_code: "US", steam_realm: 1 },
-        data_request: { include_reviews: true },
+        data_request: { include_reviews: true, include_category_info: true },
       };
       const data = await getJson(
         `${API}/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`,
@@ -241,10 +263,14 @@ async function getReviewScores(appids) {
       for (const it of data?.response?.store_items || []) {
         const appid = it.id ?? it.appid;
         const s = it.reviews?.summary_filtered;
-        const entry =
-          s && s.review_count > 0
-            ? { percent: s.percent_positive, label: s.review_score_label, count: s.review_count }
-            : null;
+        const cats = it.categories?.supported_player_categoryids || [];
+        const entry = {
+          percent: s?.review_count > 0 ? s.percent_positive : null,
+          label: s?.review_count > 0 ? s.review_score_label : null,
+          count: s?.review_count > 0 ? s.review_count : null,
+          coop: cats.some((c) => COOP_CATS.has(c)),
+          multiplayer: cats.some((c) => MULTI_CATS.has(c)),
+        };
         result.set(appid, entry);
         await cacheSet("reviews", appid, entry); // definitive answer for this appid
       }
@@ -339,6 +365,93 @@ async function getCompletion(steamid, appid, hasStats, fresh = false) {
   return result;
 }
 
+// ---- Rarest achievements ----
+async function getPlayerUnlocks(steamid, appid) {
+  const key = `${steamid}:${appid}`;
+  const cached = await cacheGet("playerach", key, ACH_TTL);
+  if (cached !== undefined) return cached;
+  try {
+    const data = await getJson(
+      `${API}/ISteamUserStats/GetPlayerAchievements/v1/?appid=${appid}&key=${KEY()}&steamid=${steamid}`,
+    );
+    const list = data?.playerstats?.achievements;
+    const unlocked = Array.isArray(list)
+      ? list.filter((a) => a.achieved === 1).map((a) => ({ apiname: a.apiname, t: a.unlocktime || 0 }))
+      : [];
+    await cacheSet("playerach", key, unlocked);
+    return unlocked;
+  } catch {
+    return [];
+  }
+}
+
+async function getGlobalPct(appid) {
+  const cached = await cacheGet("globalach", appid, META_TTL);
+  if (cached !== undefined) return cached;
+  try {
+    const data = await getJson(
+      `${API}/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid=${appid}`,
+    );
+    const map = {};
+    for (const a of data?.achievementpercentages?.achievements || []) map[a.name] = Number(a.percent);
+    await cacheSet("globalach", appid, map);
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+async function getAchSchema(appid) {
+  const cached = await cacheGet("achschema", appid, META_TTL);
+  if (cached !== undefined) return cached;
+  try {
+    const data = await getJson(`${API}/ISteamUserStats/GetSchemaForGame/v2/?key=${KEY()}&appid=${appid}`);
+    const map = {};
+    for (const a of data?.game?.availableGameStats?.achievements || []) {
+      map[a.name] = { name: a.displayName || a.name, icon: a.icon || null };
+    }
+    await cacheSet("achschema", appid, map);
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+// The player's rarest earned achievements, by global unlock %. Heavy first run
+// (per-played-game calls), but everything is cached so reloads are fast.
+export async function getRarestAchievements(steamid, limit = 24) {
+  const games = (await getOwnedGames(steamid))
+    .filter((g) => g.has_community_visible_stats && (g.playtime_forever || 0) > 0)
+    .sort((a, b) => (b.playtime_forever || 0) - (a.playtime_forever || 0))
+    .slice(0, 150);
+  const limitC = pLimit(8);
+  const collected = [];
+  await Promise.all(
+    games.map((g) =>
+      limitC(async () => {
+        const unlocked = await getPlayerUnlocks(steamid, g.appid);
+        if (!unlocked.length) return;
+        const [pct, schema] = await Promise.all([getGlobalPct(g.appid), getAchSchema(g.appid)]);
+        if (!pct) return;
+        for (const u of unlocked) {
+          const p = pct[u.apiname];
+          if (p == null) continue;
+          collected.push({
+            appid: g.appid,
+            game: g.name,
+            name: schema?.[u.apiname]?.name || u.apiname,
+            icon: schema?.[u.apiname]?.icon || null,
+            percent: p,
+            unlockedAt: u.t || null,
+          });
+        }
+      }),
+    ),
+  );
+  collected.sort((a, b) => a.percent - b.percent);
+  return collected.slice(0, limit);
+}
+
 // Orchestrate: owned games -> enrich with region-independent meta (Steam store),
 // ITAD-sourced prices (batched), and per-user achievement completion.
 export async function buildLibrary(steamid, { onProgress, cc, fresh = false } = {}) {
@@ -388,6 +501,8 @@ export async function buildLibrary(steamid, { onProgress, cc, fresh = false } = 
           reviewPercent: reviews.get(g.appid)?.percent ?? null,
           reviewLabel: reviews.get(g.appid)?.label ?? null,
           reviewCount: reviews.get(g.appid)?.count ?? null,
+          coop: reviews.get(g.appid)?.coop ?? false,
+          multiplayer: reviews.get(g.appid)?.multiplayer ?? false,
           genres: meta?.genres || [],
           releaseDate: meta?.releaseDate || null,
           completion: comp.completion,

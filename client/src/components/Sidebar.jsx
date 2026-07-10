@@ -27,7 +27,16 @@ export default function Sidebar({
   region,
   onRegion,
   watchAlerts = 0,
+  themeMode,
+  onThemeMode,
+  accent,
+  onAccent,
 }) {
+  const THEMES = [
+    { id: "dark", label: "Dark" },
+    { id: "midnight", label: "Midnight" },
+    { id: "light", label: "Light" },
+  ];
   const [input, setInput] = useState("");
   const busyKeys = Object.keys(loading);
   const errKeys = Object.keys(errors);
@@ -151,6 +160,31 @@ export default function Sidebar({
             {errors[k]}
           </div>
         ))}
+      </div>
+
+      <div className="theme-bar">
+        <div className="side-label">Theme</div>
+        <div className="theme-pills">
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              className={`theme-pill ${themeMode === t.id ? "active" : ""}`}
+              onClick={() => onThemeMode(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <label className="accent-row">
+          <span>Accent color</span>
+          <input
+            type="color"
+            className="accent-input"
+            value={accent}
+            onChange={(e) => onAccent(e.target.value)}
+            title="Pick the accent / icon color"
+          />
+        </label>
       </div>
 
       <div className="sidebar-foot">
