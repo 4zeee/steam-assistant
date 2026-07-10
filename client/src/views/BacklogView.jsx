@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import PageTitle from "../components/PageTitle.jsx";
 import StatCard from "../components/StatCard.jsx";
 import DonutChart from "../components/DonutChart.jsx";
 import Icon from "../components/Icon.jsx";
-import { fetchBacklog, saveBacklog } from "../api.js";
+import { useBacklog } from "../state/useBacklog.js";
 import { STATUS_META, autoStatus, effectiveStatus, recentlyPlayedSet } from "../lib/stats.js";
 
 // Fixed slice order for the status donut.
@@ -14,62 +14,13 @@ const ORDER = ["all", "unplayed", "backlog", "in_progress", "beaten", "completed
 const UNFINISHED = new Set(["unplayed", "backlog", "in_progress"]);
 
 export default function BacklogView({ account }) {
-  const [backlog, setBacklog] = useState({}); // appid -> {status}
-  const [statuses, setStatuses] = useState([]);
+  const { backlog, statuses, patch } = useBacklog(account?.steamid);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState({});
 
-  useEffect(() => {
-    if (!account) return;
-    let cancelled = false;
-    setLoading(true);
-    fetchBacklog(account.steamid)
-      .then((d) => {
-        if (cancelled) return;
-        setBacklog(d.backlog || {});
-        setStatuses(d.statuses || []);
-      })
-      .catch(() => {})
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [account?.steamid]);
-
-  // Merge a patch ({status?} or {hoursToBeat?}) into one game's entry, optimistically.
-  async function patchEntry(appid, patch) {
-    const prev = backlog[appid];
-    setBacklog((b) => {
-      const merged = { ...(b[appid] || {}), ...patch };
-      if (patch.status === "" || patch.status === null) delete merged.status;
-      if (patch.hoursToBeat === "" || patch.hoursToBeat === null) delete merged.hoursToBeat;
-      const next = { ...b };
-      if (merged.status === undefined && merged.hoursToBeat === undefined) delete next[appid];
-      else next[appid] = merged;
-      return next;
-    });
-    setSaving((s) => ({ ...s, [appid]: true }));
-    try {
-      await saveBacklog(account.steamid, appid, patch);
-    } catch {
-      setBacklog((b) => {
-        const next = { ...b };
-        if (prev) next[appid] = prev;
-        else delete next[appid];
-        return next;
-      });
-    } finally {
-      setSaving((s) => {
-        const { [appid]: _, ...rest } = s;
-        return rest;
-      });
-    }
-  }
-  const setStatus = (appid, status) => patchEntry(appid, { status: status || "" });
-  const setHours = (appid, hours) => patchEntry(appid, { hoursToBeat: hours === "" ? null : Number(hours) });
-  const toggleBacklog = (appid, isBacklog) => patchEntry(appid, { status: isBacklog ? "" : "backlog" });
+  const setStatus = (appid, status) => patch(appid, { status: status || "" });
+  const setHours = (appid, hours) => patch(appid, { hoursToBeat: hours === "" ? null : Number(hours) });
+  const toggleBacklog = (appid, isBacklog) => patch(appid, { status: isBacklog ? "" : "backlog" });
 
   // The player's 10 most-recently-played games drive the "abandoned vs in-progress" call.
   const recentSet = useMemo(() => recentlyPlayedSet(account?.games || [], 10), [account]);
@@ -110,9 +61,7 @@ export default function BacklogView({ account }) {
 
   return (
     <div className="view">
-      <PageTitle icon="check" title={`Backlog — ${account.profile?.name}`}>
-        {loading ? <em>Loading saved statuses…</em> : null}
-      </PageTitle>
+      <PageTitle icon="check" title={`Backlog — ${account.profile?.name}`} />
 
       <div className="stat-grid">
         <StatCard
@@ -217,7 +166,6 @@ export default function BacklogView({ account }) {
                     placeholder="—"
                     value={backlog[g.appid]?.hoursToBeat ?? ""}
                     onChange={(e) => setHours(g.appid, e.target.value)}
-                    disabled={saving[g.appid]}
                   />
                 </td>
                 <td>
@@ -233,7 +181,6 @@ export default function BacklogView({ account }) {
                         className="status-select"
                         value={isBacklog ? "" : override || ""}
                         onChange={(e) => setStatus(g.appid, e.target.value)}
-                        disabled={saving[g.appid]}
                       >
                         <option value="">
                           {isBacklog ? `Backlog (detected: ${STATUS_META[auto].label})` : `Auto (${STATUS_META[auto].label})`}
@@ -250,7 +197,6 @@ export default function BacklogView({ account }) {
                     <button
                       className={`backlog-btn ${isBacklog ? "on" : ""}`}
                       onClick={() => toggleBacklog(g.appid, isBacklog)}
-                      disabled={saving[g.appid]}
                       title={isBacklog ? "Remove from backlog" : "Add to backlog"}
                     >
                       <Icon name="bookmark" size={14} />

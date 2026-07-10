@@ -109,20 +109,56 @@ In the search box, enter any of:
 > The target profile's **game details must be public** for owned games to load.
 > Completion % also requires public achievement/game-stats visibility.
 
+## Deploying publicly
+
+The app is designed as an **anonymous, read-only** tool: it only shows public
+Steam data, keeps no user accounts, and stores no per-user data on the server
+(the backlog and watchlist live in the browser). In production, one Node process
+serves both the API and the built client from the **same origin**.
+
+**With Docker (recommended — works on Render, Fly.io, Railway, any container host):**
+```bash
+docker build -t steam-assistant .
+docker run -p 3001:3001 \
+  -e NODE_ENV=production \
+  -e STEAM_API_KEY=... \
+  -e ITAD_API_KEY=... \
+  steam-assistant
+```
+Set the keys as **platform environment variables / secrets** — never commit them.
+The host's proxy provides HTTPS; the app trusts it, redirects HTTP→HTTPS, and
+sends HSTS.
+
+**Without Docker:** `npm run build` (builds the client) then
+`NODE_ENV=production STEAM_API_KEY=... ITAD_API_KEY=... npm start`.
+
+Recommended host: **Fly.io** or **Render** — both give automatic HTTPS, env-var
+secrets, and deploy-from-git, and run the Dockerfile as-is.
+
+> ⚠️ **Shared-key limit:** all visitors' requests use *your* single Steam/ITAD
+> keys. Steam allows ~100k calls/day per key. Heavy caching + rate limiting are
+> built in, but a very popular launch could still hit the cap — watch your usage.
+
 ## Security
 
-- **API keys stay on the server.** The Steam and IsThereAnyDeal keys live only in
-  `server/.env` (gitignored) and are used solely by the backend proxy — they are
-  never sent to the browser or included in the client bundle.
-- The server **binds to `127.0.0.1`**, so it isn't reachable from other devices on
-  your network.
-- **CORS** is restricted to local origins; requests carry hardening headers
-  (`nosniff`, `X-Frame-Options: DENY`, `no-referrer`) and the framework banner is
-  disabled.
-- A small **rate limit** and **input validation** (appids/ids validated before they
-  reach upstream URLs) guard against abuse of the proxied keys.
-- `server/.env` and `server/.cache/` (which includes any submitted feedback) are
-  gitignored so nothing sensitive is committed.
+- **API keys stay on the server** — used only by the backend proxy, never sent to
+  the browser or included in the client bundle. In production they come from the
+  host's environment variables (locally from `server/.env`, which is gitignored).
+- **Read-only server.** No user accounts and no per-user server state — the backlog
+  and watchlist are stored in the browser. The only write endpoint is feedback,
+  which is rate-limited and size-capped.
+- **`helmet` + Content-Security-Policy** scoped to the exact CDNs the app uses
+  (Steam / IsThereAnyDeal / Google Fonts); HSTS, `nosniff`, no framing, no
+  `X-Powered-By`.
+- **HTTPS** everywhere in production (HTTP→HTTPS redirect + trust-proxy for the
+  host's TLS terminator).
+- **Rate limiting** — a general cap plus tighter caps on the fan-out endpoints and
+  the feedback write, to protect the shared upstream keys from abuse.
+- **Input validation** — SteamIDs, appids and ITAD ids are validated before being
+  interpolated into upstream URLs (guards against injection / SSRF); request bodies
+  are capped and internal errors aren't leaked in production.
+- **CORS** is same-origin in production (configurable via `APP_ORIGIN`) and limited
+  to localhost in development.
 
 ## Notes & limits
 

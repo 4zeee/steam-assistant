@@ -8,7 +8,8 @@
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
-    "start": "npm --prefix server start"
+    "build": "npm --prefix client install && npm --prefix client run build",
+    "start": "NODE_ENV=production node server/src/index.js"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

@@ -7,13 +7,6 @@ export async function fetchLibrary(steamid, cc) {
   return data;
 }
 
-export async function fetchBacklog(steamid) {
-  const res = await fetch(`/api/backlog?steamid=${encodeURIComponent(steamid)}`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
-  return data; // { statuses, backlog: { appid: {status, updatedAt} } }
-}
-
 export async function priceConfig() {
   const res = await fetch("/api/price/config");
   return res.json();
@@ -76,13 +69,3 @@ export async function fetchPrice({ appid, id, title, country }) {
   return data;
 }
 
-export async function saveBacklog(steamid, appid, patch) {
-  const res = await fetch(`/api/backlog`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ steamid, appid, ...patch }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
-  return data;
-}

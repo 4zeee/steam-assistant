@@ -6,6 +6,8 @@ import dotenv from "dotenv";
 dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".env") });
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import {
   resolveSteamId,
   getPlayerSummary,
@@ -17,7 +19,6 @@ import {
   buildLibrary,
   SteamError,
 } from "./steam.js";
-import { getBacklog, setBacklogEntry, STATUSES } from "./backlog.js";
 import {
   searchGames,
   buildPriceReport,
@@ -27,8 +28,10 @@ import {
   ItadError,
 } from "./itad.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3001;
+const PROD = process.env.NODE_ENV === "production";
 
 if (!process.env.STEAM_API_KEY) {
   console.warn(
@@ -38,46 +41,72 @@ if (!process.env.STEAM_API_KEY) {
 }
 
 // --- Security hardening ---
-app.disable("x-powered-by"); // don't advertise the framework
+app.disable("x-powered-by");
 
-// Only allow the local dev client (and same-origin) to call the API — not any
-// arbitrary website the browser might visit.
-const ALLOWED_ORIGINS = [/^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
+if (PROD) {
+  app.set("trust proxy", 1); // behind the host's TLS-terminating proxy
+  // Redirect only requests the proxy explicitly forwarded as plain HTTP, so
+  // internal health checks (no proto header) pass straight through.
+  app.use((req, res, next) => {
+    if (req.headers["x-forwarded-proto"] === "http" && req.headers.host) {
+      return res.redirect(308, `https://${req.headers.host}${req.url}`);
+    }
+    next();
+  });
+}
+
+// Security headers + a Content-Security-Policy scoped to the CDNs the app uses.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+        imgSrc: ["'self'", "data:", "https://*.steamstatic.com", "https://*.steampowered.com", "https://assets.isthereanydeal.com"],
+        mediaSrc: ["'self'", "https://*.steamstatic.com"],
+        connectSrc: ["'self'"],
+        frameAncestors: ["'none'"],
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: PROD ? [] : null,
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  }),
+);
+
+// CORS: in production the client is served same-origin (no cross-origin calls
+// needed) unless APP_ORIGIN is set; in dev, allow localhost.
+const allowedOrigins = PROD
+  ? (process.env.APP_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean)
+  : [/^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 app.use(
   cors({
     origin(origin, cb) {
-      if (!origin || ALLOWED_ORIGINS.some((re) => re.test(origin))) return cb(null, true);
-      cb(new Error("Origin not allowed"));
+      if (!origin) return cb(null, true); // same-origin / server-to-server
+      const ok = allowedOrigins.some((o) => (o instanceof RegExp ? o.test(origin) : o === origin));
+      cb(ok ? null : new Error("Origin not allowed"), ok);
     },
   }),
 );
 
-app.use(express.json({ limit: "64kb" })); // cap request bodies
+app.use(express.json({ limit: "64kb" }));
 
-app.use((_req, res, next) => {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "no-referrer");
-  next();
-});
-
-// Simple in-memory rate limit so the proxied third-party keys can't be abused.
-const rateHits = new Map();
-app.use("/api", (req, res, next) => {
-  const ip = req.ip || "local";
-  const now = Date.now();
-  let e = rateHits.get(ip);
-  if (!e || now > e.resetAt) {
-    e = { count: 0, resetAt: now + 60_000 };
-    rateHits.set(ip, e);
-  }
-  if (++e.count > 600) return res.status(429).json({ error: "Too many requests — slow down." });
-  next();
-});
+// Rate limits protect the shared upstream keys. General cap + tighter caps on the
+// fan-out endpoints and the feedback write.
+const limit = (windowMs, max) =>
+  rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests — please slow down." } });
+const generalLimiter = limit(60_000, 120);
+const heavyLimiter = limit(60_000, 30);
+const feedbackLimiter = limit(60 * 60_000, 10);
+app.use("/api", generalLimiter);
 
 // Validators for values interpolated into upstream API URLs (avoid injection/SSRF).
 const isAppid = (v) => /^\d{1,10}$/.test(String(v));
 const isItadId = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v));
+// Keep internal error details out of production responses.
+const errBody = (err, status) => ({ error: status >= 500 && PROD ? "Something went wrong." : err.message || "Unexpected error" });
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, hasKey: Boolean(process.env.STEAM_API_KEY) });
@@ -122,7 +151,7 @@ async function assembleLibrary(steamidInput, cc, fresh, onProgress) {
 }
 
 // GET /api/library?steamid=<id | vanity | profile url>&cc=&fresh=
-app.get("/api/library", async (req, res) => {
+app.get("/api/library", heavyLimiter, async (req, res) => {
   if (!process.env.STEAM_API_KEY) {
     return res.status(500).json({ error: "Server is missing STEAM_API_KEY. See server/.env.example." });
   }
@@ -132,12 +161,12 @@ app.get("/api/library", async (req, res) => {
   } catch (err) {
     const status = err instanceof SteamError ? err.status : 500;
     if (status >= 500) console.error("[/api/library]", err);
-    res.status(status).json({ error: err.message || "Unexpected error" });
+    res.status(status).json(errBody(err, status));
   }
 });
 
 // SSE variant that streams enrichment progress, then the final payload.
-app.get("/api/library/stream", async (req, res) => {
+app.get("/api/library/stream", heavyLimiter, async (req, res) => {
   res.set({
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
@@ -172,7 +201,7 @@ app.get("/api/library/stream", async (req, res) => {
 });
 
 // GET /api/wishlist?steamid=&cc= -> wishlist games with names + MSRP (from Steam)
-app.get("/api/wishlist", async (req, res) => {
+app.get("/api/wishlist", heavyLimiter, async (req, res) => {
   try {
     const steamid = await resolveSteamId(req.query.steamid);
     const cc = normalizeCc(req.query.cc);
@@ -190,36 +219,7 @@ app.get("/api/wishlist", async (req, res) => {
     res.json({ steamid, cc, games });
   } catch (err) {
     const status = err instanceof SteamError ? err.status : 500;
-    res.status(status).json({ error: err.message || "Unexpected error" });
-  }
-});
-
-// --- Backlog tracking ---
-app.get("/api/backlog", async (req, res) => {
-  try {
-    const steamid = String(req.query.steamid || "").trim();
-    if (!/^\d{17}$/.test(steamid)) {
-      return res.status(400).json({ error: "A resolved SteamID64 is required" });
-    }
-    res.json({ statuses: STATUSES, backlog: await getBacklog(steamid) });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.post("/api/backlog", async (req, res) => {
-  try {
-    const { steamid, appid, status, hoursToBeat } = req.body || {};
-    if (!/^\d{17}$/.test(String(steamid || ""))) {
-      return res.status(400).json({ error: "A resolved SteamID64 is required" });
-    }
-    const patch = {};
-    if (status !== undefined) patch.status = status;
-    if (hoursToBeat !== undefined) patch.hoursToBeat = hoursToBeat;
-    const saved = await setBacklogEntry(String(steamid), String(appid), patch);
-    res.json({ ok: true, entry: saved });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(status).json(errBody(err, status));
   }
 });
 
@@ -293,20 +293,20 @@ app.get("/api/price", async (req, res) => {
 });
 
 // GET /api/rarest?steamid= -> the player's rarest earned achievements
-app.get("/api/rarest", async (req, res) => {
+app.get("/api/rarest", heavyLimiter, async (req, res) => {
   try {
     const steamid = await resolveSteamId(req.query.steamid);
     res.json({ achievements: await getRarestAchievements(steamid) });
   } catch (err) {
     const status = err instanceof SteamError ? err.status : 500;
     if (status >= 500) console.error("[/api/rarest]", err);
-    res.status(status).json({ error: err.message || "Unexpected error" });
+    res.status(status).json(errBody(err, status));
   }
 });
 
 // POST /api/feedback — append user feedback to a local log.
 const FEEDBACK_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".cache");
-app.post("/api/feedback", async (req, res) => {
+app.post("/api/feedback", feedbackLimiter, async (req, res) => {
   try {
     const { message, category, email } = req.body || {};
     if (!message || !String(message).trim()) {
@@ -322,12 +322,24 @@ app.post("/api/feedback", async (req, res) => {
     await appendFile(path.join(FEEDBACK_DIR, "feedback.jsonl"), JSON.stringify(entry) + "\n");
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json(errBody(err, 500));
   }
 });
 
-// Bind to loopback only, so the server (and the keys it holds) isn't reachable
-// from other devices on the network.
-app.listen(PORT, "127.0.0.1", () => {
-  console.log(`Steam Assistant API listening on http://localhost:${PORT}`);
+// In production, serve the built client from the same origin (so there's no
+// cross-origin surface) with an SPA fallback. In dev, Vite serves the client.
+if (PROD) {
+  const dist = path.join(__dirname, "..", "..", "client", "dist");
+  app.use(express.static(dist, { index: false, maxAge: "1h" }));
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api")) return next();
+    res.sendFile(path.join(dist, "index.html"));
+  });
+}
+
+// Dev binds to loopback (keys not reachable off-machine); prod binds to all
+// interfaces so the host's proxy can route to the container.
+const HOST = PROD ? "0.0.0.0" : "127.0.0.1";
+app.listen(PORT, HOST, () => {
+  console.log(`Steam Assistant listening on ${HOST}:${PORT}${PROD ? " (production)" : ""}`);
 });
