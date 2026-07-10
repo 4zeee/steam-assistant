@@ -109,6 +109,21 @@ In the search box, enter any of:
 > The target profile's **game details must be public** for owned games to load.
 > Completion % also requires public achievement/game-stats visibility.
 
+## Security
+
+- **API keys stay on the server.** The Steam and IsThereAnyDeal keys live only in
+  `server/.env` (gitignored) and are used solely by the backend proxy — they are
+  never sent to the browser or included in the client bundle.
+- The server **binds to `127.0.0.1`**, so it isn't reachable from other devices on
+  your network.
+- **CORS** is restricted to local origins; requests carry hardening headers
+  (`nosniff`, `X-Frame-Options: DENY`, `no-referrer`) and the framework banner is
+  disabled.
+- A small **rate limit** and **input validation** (appids/ids validated before they
+  reach upstream URLs) guard against abuse of the proxied keys.
+- `server/.env` and `server/.cache/` (which includes any submitted feedback) are
+  gitignored so nothing sensitive is committed.
+
 ## Notes & limits
 
 - The Steam storefront API is rate-limited (~200 requests / 5 min). The server

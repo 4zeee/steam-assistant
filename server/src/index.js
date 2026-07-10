@@ -37,8 +37,47 @@ if (!process.env.STEAM_API_KEY) {
   );
 }
 
-app.use(cors());
-app.use(express.json());
+// --- Security hardening ---
+app.disable("x-powered-by"); // don't advertise the framework
+
+// Only allow the local dev client (and same-origin) to call the API — not any
+// arbitrary website the browser might visit.
+const ALLOWED_ORIGINS = [/^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin || ALLOWED_ORIGINS.some((re) => re.test(origin))) return cb(null, true);
+      cb(new Error("Origin not allowed"));
+    },
+  }),
+);
+
+app.use(express.json({ limit: "64kb" })); // cap request bodies
+
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+
+// Simple in-memory rate limit so the proxied third-party keys can't be abused.
+const rateHits = new Map();
+app.use("/api", (req, res, next) => {
+  const ip = req.ip || "local";
+  const now = Date.now();
+  let e = rateHits.get(ip);
+  if (!e || now > e.resetAt) {
+    e = { count: 0, resetAt: now + 60_000 };
+    rateHits.set(ip, e);
+  }
+  if (++e.count > 600) return res.status(429).json({ error: "Too many requests — slow down." });
+  next();
+});
+
+// Validators for values interpolated into upstream API URLs (avoid injection/SSRF).
+const isAppid = (v) => /^\d{1,10}$/.test(String(v));
+const isItadId = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v));
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, hasKey: Boolean(process.env.STEAM_API_KEY) });
@@ -205,7 +244,10 @@ app.get("/api/price/search", async (req, res) => {
 app.post("/api/prices/bulk", async (req, res) => {
   try {
     const cc = normalizeCc(req.query.cc || req.body?.cc).toUpperCase();
-    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    // Keep only well-formed ids/appids before they reach upstream URLs.
+    const items = (Array.isArray(req.body?.items) ? req.body.items : [])
+      .filter((i) => (i.id && isItadId(i.id)) || isAppid(i.appid))
+      .slice(0, 500);
     const appids = items.filter((i) => i.appid && !i.id).map((i) => i.appid);
     const idMap = appids.length ? await bulkLookupAppids(appids) : new Map();
     const idOf = (it) => it.id || idMap.get(String(it.appid)) || null;
@@ -234,11 +276,13 @@ app.post("/api/prices/bulk", async (req, res) => {
 // GET /api/price?appid=... | id=... | title=... & country=US
 app.get("/api/price", async (req, res) => {
   try {
+    if (req.query.appid && !isAppid(req.query.appid)) return res.status(400).json({ error: "Invalid appid" });
+    if (req.query.id && !isItadId(req.query.id)) return res.status(400).json({ error: "Invalid id" });
     const report = await buildPriceReport({
       id: req.query.id,
       appid: req.query.appid,
-      title: req.query.title,
-      country: String(req.query.country || "US"),
+      title: typeof req.query.title === "string" ? req.query.title.slice(0, 200) : undefined,
+      country: normalizeCc(req.query.country).toUpperCase(),
     });
     res.json(report);
   } catch (err) {
@@ -282,6 +326,8 @@ app.post("/api/feedback", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+// Bind to loopback only, so the server (and the keys it holds) isn't reachable
+// from other devices on the network.
+app.listen(PORT, "127.0.0.1", () => {
   console.log(`Steam Assistant API listening on http://localhost:${PORT}`);
 });
