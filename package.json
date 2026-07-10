@@ -1,0 +1,16 @@
+{
+  "name": "steam-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A companion web app for Steam: pull a user's owned games and sort by price, name, publisher, completion %, Metacritic, and more.",
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
