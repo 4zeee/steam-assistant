@@ -555,7 +555,7 @@ table.library {
 
 /* Year in review */
 .yir { width: 460px; max-width: 92vw; background: linear-gradient(180deg, var(--s2), var(--s1)); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: var(--shadow); padding: 26px; position: relative; }
-.yir-close { position: absolute; top: 14px; right: 14px; background: var(--s3); border: 1px solid var(--line); color: var(--ink-dim); width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
+.yir-close { position: absolute; top: 14px; right: 14px; background: var(--s3); border: 1px solid var(--line); color: var(--ink-dim); width: 30px; height: 30px; padding: 0; border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
 .yir-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
 .yir-avatar { width: 56px; height: 56px; border-radius: 10px; }
 .yir-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; }
@@ -586,7 +586,7 @@ table.library {
 .modal { max-width: 92vw; background: var(--s2); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--line); }
 .modal-head h2 { margin: 0; font-size: 17px; }
-.modal-close { background: var(--s3); border: 1px solid var(--line); color: var(--ink-dim); width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
+.modal-close { background: var(--s3); border: 1px solid var(--line); color: var(--ink-dim); width: 30px; height: 30px; padding: 0; border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
 .modal-close:hover { color: var(--ink); }
 .modal-body { padding: 18px; }
 .modal-placeholder { padding: 30px 10px; text-align: center; color: var(--ink-dim); }
