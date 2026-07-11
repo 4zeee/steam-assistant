@@ -42,7 +42,7 @@ export const COLUMNS = [
   {
     key: "completion",
     label: "Completion",
-    type: "text",
+    type: "number",
     get: (g) => g.completion,
     render: (g) =>
       g.completion != null ? (
