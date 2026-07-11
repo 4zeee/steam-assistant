@@ -135,9 +135,30 @@ sends HSTS.
 Recommended host: **Fly.io** or **Render** — both give automatic HTTPS, env-var
 secrets, and deploy-from-git, and run the Dockerfile as-is.
 
-> ⚠️ **Shared-key limit:** all visitors' requests use *your* single Steam/ITAD
-> keys. Steam allows ~100k calls/day per key. Heavy caching + rate limiting are
-> built in, but a very popular launch could still hit the cap — watch your usage.
+### Handling traffic (so you don't hit rate limits)
+
+All responses for public read-only data send `Cache-Control` headers, and the
+server-side cache directory is configurable — the two levers that matter:
+
+1. **Put a CDN in front (Cloudflare, free).** Add a cache rule so `/api/*` respects
+   origin `Cache-Control`. Repeat views of the same profile/game are then served
+   from Cloudflare's edge and **never touch your server or your keys** — this
+   absorbs the bulk of traffic. Errors aren't cacheable (headers are only sent on
+   success), so failures never get "stuck."
+2. **Give the cache a persistent home.** Set `CACHE_DIR` to a **mounted volume**
+   (Fly volume / Render disk). Each game's metadata and prices are then fetched
+   **once, ever** and reused across all users and restarts — turning Steam's
+   per-IP store limit from a recurring problem into a one-time warm-up.
+3. **Run a single instance** at launch — it keeps the disk cache effective and the
+   built-in per-request concurrency limits + circuit breaker in control.
+
+For larger multi-instance scale, point the cache at a shared **Redis** (e.g.
+Upstash) instead of disk — `server/src/cache.js` is the one place to swap.
+
+> ⚠️ **Shared-key limit:** all visitors' requests ultimately use *your* single
+> Steam/ITAD keys (Steam allows ~100k calls/day per key). The CDN + persistent
+> cache mean most traffic never reaches them, but a viral spike of *unique*
+> profiles could still approach the cap — the app degrades gracefully; watch usage.
 
 ## Security
 

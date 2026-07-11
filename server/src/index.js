@@ -108,6 +108,12 @@ const isItadId = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 // Keep internal error details out of production responses.
 const errBody = (err, status) => ({ error: status >= 500 && PROD ? "Something went wrong." : err.message || "Unexpected error" });
 
+// Mark a successful read-only response as edge-cacheable (per full URL). Set only
+// on success so a CDN never caches an error/transient failure. `s` = shared-cache
+// seconds; browsers get a shorter max-age; stale-while-revalidate smooths spikes.
+const setCache = (res, s) =>
+  res.set("Cache-Control", `public, max-age=${Math.min(s, 120)}, s-maxage=${s}, stale-while-revalidate=86400`);
+
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, hasKey: Boolean(process.env.STEAM_API_KEY) });
 });
@@ -157,6 +163,7 @@ app.get("/api/library", heavyLimiter, async (req, res) => {
   }
   try {
     const data = await assembleLibrary(req.query.steamid, normalizeCc(req.query.cc), req.query.fresh === "1");
+    setCache(res, 600);
     res.json(data);
   } catch (err) {
     const status = err instanceof SteamError ? err.status : 500;
@@ -216,6 +223,7 @@ app.get("/api/wishlist", heavyLimiter, async (req, res) => {
         msrpCents: it.msrpCents ?? null,
       };
     });
+    setCache(res, 600);
     res.json({ steamid, cc, games });
   } catch (err) {
     const status = err instanceof SteamError ? err.status : 500;
@@ -225,6 +233,7 @@ app.get("/api/wishlist", heavyLimiter, async (req, res) => {
 
 // --- Price tracking (IsThereAnyDeal) ---
 app.get("/api/price/config", (_req, res) => {
+  setCache(res, 3600);
   res.json({ configured: itadConfigured() });
 });
 
@@ -232,6 +241,7 @@ app.get("/api/price/search", async (req, res) => {
   try {
     const q = String(req.query.q || "").trim();
     if (q.length < 2) return res.json({ results: [] });
+    setCache(res, 3600);
     res.json({ results: await searchGames(q) });
   } catch (err) {
     const status = err instanceof ItadError ? err.status : 500;
@@ -284,6 +294,7 @@ app.get("/api/price", async (req, res) => {
       title: typeof req.query.title === "string" ? req.query.title.slice(0, 200) : undefined,
       country: normalizeCc(req.query.country).toUpperCase(),
     });
+    setCache(res, 3600);
     res.json(report);
   } catch (err) {
     const status = err instanceof ItadError ? err.status : 500;
@@ -296,6 +307,7 @@ app.get("/api/price", async (req, res) => {
 app.get("/api/rarest", heavyLimiter, async (req, res) => {
   try {
     const steamid = await resolveSteamId(req.query.steamid);
+    setCache(res, 3600);
     res.json({ achievements: await getRarestAchievements(steamid) });
   } catch (err) {
     const status = err instanceof SteamError ? err.status : 500;
@@ -305,7 +317,7 @@ app.get("/api/rarest", heavyLimiter, async (req, res) => {
 });
 
 // POST /api/feedback — append user feedback to a local log.
-const FEEDBACK_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".cache");
+const FEEDBACK_DIR = process.env.CACHE_DIR || path.join(__dirname, "..", ".cache");
 app.post("/api/feedback", feedbackLimiter, async (req, res) => {
   try {
     const { message, category, email } = req.body || {};

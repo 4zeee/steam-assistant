@@ -5,7 +5,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CACHE_DIR = path.join(__dirname, "..", ".cache");
+// Override with CACHE_DIR (e.g. a mounted persistent volume) so the cache
+// survives restarts/redeploys in production.
+export const CACHE_DIR = process.env.CACHE_DIR || path.join(__dirname, "..", ".cache");
 
 const stores = new Map(); // namespace -> { data, loaded, flushTimer }
 
