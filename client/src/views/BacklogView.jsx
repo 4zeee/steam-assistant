@@ -7,9 +7,9 @@ import { useBacklog } from "../state/useBacklog.js";
 import { STATUS_META, autoStatus, effectiveStatus, recentlyPlayedSet } from "../lib/stats.js";
 
 // Fixed slice order for the status donut.
-const DONUT_ORDER = ["unplayed", "backlog", "in_progress", "beaten", "completed", "abandoned"];
+const DONUT_ORDER = ["unplayed", "abandoned", "in_progress", "beaten", "completed", "backlog"];
 
-const ORDER = ["all", "unplayed", "backlog", "in_progress", "beaten", "completed", "abandoned"];
+const ORDER = ["all", "unplayed", "abandoned", "in_progress", "beaten", "completed", "backlog"];
 // Statuses that still count as "unfinished" for the time-to-clear rollup.
 const UNFINISHED = new Set(["unplayed", "backlog", "in_progress"]);
 
@@ -17,6 +17,7 @@ export default function BacklogView({ account }) {
   const { backlog, statuses, patch } = useBacklog(account?.steamid);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState({ key: "playtime", dir: "desc" });
 
   const setStatus = (appid, status) => patch(appid, { status: status || "" });
   const setHours = (appid, hours) => patch(appid, { hoursToBeat: hours === "" ? null : Number(hours) });
@@ -48,16 +49,45 @@ export default function BacklogView({ account }) {
     return c;
   }, [account?.games, backlog, recentSet]);
 
+  const STATUS_ORDER = { unplayed: 0, abandoned: 1, in_progress: 2, beaten: 3, completed: 4, backlog: 5 };
+
   const rows = useMemo(() => {
     if (!account) return [];
     const q = query.trim().toLowerCase();
-    return account.games
+    const list = account.games
       .filter((g) => (q ? g.name.toLowerCase().includes(q) : true))
-      .filter((g) => (filter === "all" ? true : effectiveStatus(g, backlog, recentSet) === filter))
-      .sort((a, b) => (b.playtimeForever || 0) - (a.playtimeForever || 0));
-  }, [account?.games, backlog, filter, query, recentSet]);
+      .filter((g) => (filter === "all" ? true : effectiveStatus(g, backlog, recentSet) === filter));
+
+    const getVal = (g) => {
+      const auto = autoStatus(g, recentSet);
+      const override = backlog[g.appid]?.status;
+      const eff = override || auto;
+      switch (sort.key) {
+        case "status": return STATUS_ORDER[eff] ?? 99;
+        case "playtime": return g.playtimeForever || 0;
+        case "completion": return g.completion ?? -1;
+        default: return g.playtimeForever || 0;
+      }
+    };
+
+    return list.sort((a, b) => {
+      const av = getVal(a), bv = getVal(b);
+      if (typeof av === "string") return sort.dir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+      return sort.dir === "asc" ? av - bv : bv - av;
+    });
+  }, [account?.games, backlog, filter, query, recentSet, sort]);
 
   if (!account) return null;
+
+  const cycleSort = (key) => {
+    setSort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "status" ? "asc" : "desc" }
+    );
+  };
+
+  const sortArrow = (key) => sort.key === key ? (sort.dir === "asc" ? " ↑" : " ↓") : "";
 
   return (
     <div className="view">
@@ -116,11 +146,11 @@ export default function BacklogView({ account }) {
         <thead>
           <tr>
             <th>Game</th>
-            <th className="num">Playtime</th>
-            <th>Completion</th>
+            <th className={`num sortable${sort.key === "playtime" ? " sorted" : ""}`} onClick={() => cycleSort("playtime")}>Playtime{sortArrow("playtime")}</th>
+            <th className={`sortable${sort.key === "completion" ? " sorted" : ""}`} onClick={() => cycleSort("completion")}>Completion{sortArrow("completion")}</th>
             <th className="num" title="Your estimate of hours to finish this game">Hrs to beat</th>
             <th title="Status we guessed from playtime and achievements">Detected</th>
-            <th title="Your status. Defaults to Detected until you change it.">Your status</th>
+            <th className={`sortable${sort.key === "status" ? " sorted" : ""}`} onClick={() => cycleSort("status")}>Your status{sortArrow("status")}</th>
           </tr>
         </thead>
         <tbody>

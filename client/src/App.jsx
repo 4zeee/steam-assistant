@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAccounts } from "./state/useAccounts.js";
 import { useWatchlist } from "./state/useWatchlist.js";
 import { useWatchlistPrices } from "./state/useWatchlistPrices.js";
@@ -47,9 +47,22 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(() => localStorage.getItem("steamAssistant.navOpen") !== "0");
   const [modal, setModal] = useState(null); // "help" | "feedback" | "support"
 
+  // Shared search state for adding accounts (Welcome card + TopBar).
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchBusy = Object.keys(acc.loading || {}).length > 0;
+  const hasAccounts = acc.list.length > 0;
+  const prevHasAccounts = useRef(hasAccounts);
+
+  async function handleAddAccount(val) {
+    await acc.addAccount(val);
+    setSearchQuery("");
+  }
+
+  // When the first account is added, keep the ref true so we can animate.
+  useEffect(() => { prevHasAccounts.current = hasAccounts; }, [hasAccounts]);
+
   useEffect(() => localStorage.setItem("steamAssistant.navOpen", navOpen ? "1" : "0"), [navOpen]);
 
-  const hasAccounts = acc.list.length > 0;
   const currency = acc.region.currency;
 
   useEffect(() => {
@@ -84,6 +97,11 @@ export default function App() {
         onHelp={() => setModal("help")}
         onFeedback={() => setModal("feedback")}
         onSupport={() => setModal("support")}
+        onAddAccount={handleAddAccount}
+        loading={acc.loading}
+        showSearch={hasAccounts}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
       />
       <div className={`layout ${navOpen ? "" : "nav-collapsed"}`}>
       {bgVideo ? (
@@ -109,7 +127,6 @@ export default function App() {
         list={acc.list}
         activeId={acc.activeId}
         onActive={acc.setActiveId}
-        onAdd={acc.addAccount}
         onRemove={acc.removeAccount}
         onRefresh={acc.refreshActive}
         refreshing={acc.active ? Boolean(acc.loading[acc.activeId]) : false}
@@ -127,7 +144,14 @@ export default function App() {
 
       <main className="main">
         {!hasAccounts ? (
-          <Welcome loading={acc.anyLoading} progress={acc.progress} />
+          <Welcome
+            loading={acc.anyLoading}
+            progress={acc.progress}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onAddAccount={handleAddAccount}
+            searchBusy={searchBusy}
+          />
         ) : view === "library" ? (
           <LibraryView account={acc.active} />
         ) : view === "value" ? (
@@ -196,8 +220,16 @@ export default function App() {
   );
 }
 
-function Welcome({ loading, progress }) {
+function Welcome({ loading, progress, searchQuery, onSearchChange, onAddAccount, searchBusy }) {
   const active = Object.values(progress || {})[0];
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const val = searchQuery.trim();
+    if (!val) return;
+    await onAddAccount(val);
+  }
+
   return (
     <div className="welcome">
       <div className="welcome-card">
@@ -222,14 +254,25 @@ function Welcome({ loading, progress }) {
             )}
           </div>
         ) : (
-          <>
-            <p className="muted">
-              Add an account in the sidebar to begin. A SteamID64, a vanity name, or a full profile URL.
-            </p>
-            <p className="muted small">
+          <form className="welcome-search" onSubmit={handleSubmit}>
+            <div className="welcome-search-input-wrap">
+              <Icon name="search" size={18} className="welcome-search-icon" />
+              <input
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="SteamID64, vanity name, or profile URL"
+                className="welcome-search-input"
+                disabled={searchBusy}
+                autoFocus
+              />
+            </div>
+            <button type="submit" className="welcome-search-btn" disabled={searchBusy || !searchQuery.trim()}>
+              {searchBusy ? "Loading…" : "Get started"}
+            </button>
+            <p className="muted small" style={{ marginTop: 12 }}>
               The target profile's <strong>game details</strong> must be set to Public in Steam privacy settings.
             </p>
-          </>
+          </form>
         )}
       </div>
     </div>

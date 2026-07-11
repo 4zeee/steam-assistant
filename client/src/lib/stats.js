@@ -153,14 +153,21 @@ export function familyStats(accounts) {
 
   const perAccount = accounts.map((acc) => {
     const unique = acc.games.filter((g) => union.get(g.appid)?.owners.size === 1);
+    const uniqueValueCents = unique.reduce((s, g) => s + (g.priceCents != null ? g.priceCents : 0), 0);
     return {
       steamid: acc.steamid,
       name: acc.profile?.name || acc.steamid,
       avatar: acc.profile?.staticAvatar || acc.profile?.avatar,
       total: acc.games.length,
       unique: unique.length,
+      uniqueValueCents,
     };
   });
+
+  const commonValueCents = shared.reduce(
+    (s, e) => s + (e.game.priceCents != null ? e.game.priceCents : 0),
+    0,
+  );
 
   return {
     accountCount: accounts.length,
@@ -168,6 +175,7 @@ export function familyStats(accounts) {
     duplicateGames: all.reduce((s, e) => s + (e.owners.size - 1), 0),
     sharedTitles: shared.length,
     combinedValueCents,
+    commonValueCents,
     combinedHours: Math.round(combinedHours * 10) / 10,
     perAccount,
     unionAppIds: new Set(union.keys()),

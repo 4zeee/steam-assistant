@@ -91,6 +91,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
             <StatCard label="Unique games in family" value={fullStats.uniqueGames} sub="playable across the family" accent="var(--accent)" />
             <StatCard label="Shared / duplicate titles" value={fullStats.sharedTitles} sub={`${fullStats.duplicateGames} redundant copies`} />
             <StatCard label="Combined value" value={fmt(fullStats.combinedValueCents)} sub="unique titles, current prices" accent="var(--good)" />
+            <StatCard label="Common games value" value={fmt(fullStats.commonValueCents)} sub={`${fullStats.sharedTitles} titles owned by 2+ members`} />
             <StatCard label="Combined playtime" value={`${fullStats.combinedHours.toLocaleString()} h`} sub="all members" />
           </div>
 
@@ -114,7 +115,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
                 <div className="game-grid">
                   {playTogether.slice(0, 30).map(({ game: g, owners }) => (
                     <a key={g.appid} className="game-capsule" href={g.storeUrl} target="_blank" rel="noreferrer">
-                      <img src={g.headerUrl} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+                      <img src={g.headerUrl || ""} alt="" loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/logo.jpg"; }} />
                       <span className="copies-badge" title={`${owners} of ${members.length} members own a copy`}>{owners}×</span>
                       <span>{g.name}{g.coop ? " · co-op" : " · MP"}</span>
                     </a>
@@ -127,7 +128,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
           <h2 className="section-title">Contribution by member</h2>
           <table className="library compact">
             <thead>
-              <tr><th>Member</th><th className="num">Owned</th><th className="num">Unique to them</th><th className="num">Share</th></tr>
+              <tr><th>Member</th><th className="num">Owned</th><th className="num">Unique to them</th><th className="num">Unique value</th><th className="num">Share</th></tr>
             </thead>
             <tbody>
               {fullStats.perAccount.map((a) => (
@@ -135,6 +136,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
                   <td><div className="game-cell">{a.avatar && <img className="game-icon" src={a.avatar} alt="" />}{a.name}</div></td>
                   <td className="num">{a.total}</td>
                   <td className="num">{a.unique}</td>
+                  <td className="num">{fmt(a.uniqueValueCents)}</td>
                   <td className="num">{((a.unique / fullStats.uniqueGames) * 100).toFixed(1)}%</td>
                 </tr>
               ))}

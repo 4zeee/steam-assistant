@@ -5,6 +5,7 @@ import StatCard from "../components/StatCard.jsx";
 import Icon from "../components/Icon.jsx";
 import YearInReview from "../components/YearInReview.jsx";
 import { fetchRarest } from "../api.js";
+import { useBacklog } from "../state/useBacklog.js";
 import { genreStats, completionBuckets, recommendations, achievementStats } from "../lib/stats.js";
 
 export default function InsightsView({ account, currency = "USD" }) {
@@ -13,6 +14,7 @@ export default function InsightsView({ account, currency = "USD" }) {
   const [rarest, setRarest] = useState(null);
   const [rarestLoading, setRarestLoading] = useState(false);
   const [rarestErr, setRarestErr] = useState(null);
+  const { backlog, patch } = useBacklog(account?.steamid);
 
   async function loadRarest() {
     setRarestLoading(true);
@@ -72,9 +74,14 @@ export default function InsightsView({ account, currency = "USD" }) {
                 {gem.publisher && <span className="muted">{gem.publisher}</span>}
                 {gem.priceFormatted && <span className="muted">· {gem.priceFormatted}</span>}
               </div>
-              <button className="ghost-btn" onClick={() => setPick((p) => p + 1)}>
-                <Icon name="compass" size={14} /> Another suggestion
-              </button>
+              <div className="wtp-actions">
+                <button className="ghost-btn" onClick={() => patch(gem.appid, { status: backlog[gem.appid]?.status === "backlog" ? "" : "backlog" })}>
+                  <Icon name="bookmark" size={14} /> {backlog[gem.appid]?.status === "backlog" ? "In backlog" : "Add to backlog"}
+                </button>
+                <button className="ghost-btn" onClick={() => setPick((p) => p + 1)}>
+                  <Icon name="compass" size={14} /> Another suggestion
+                </button>
+              </div>
             </div>
           </div>
         ) : (

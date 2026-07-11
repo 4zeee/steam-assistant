@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import Icon from "./Icon.jsx";
 import { REGIONS } from "../lib/regions.js";
 
@@ -17,7 +17,6 @@ export default function Sidebar({
   list,
   activeId,
   onActive,
-  onAdd,
   onRemove,
   onRefresh,
   refreshing,
@@ -37,21 +36,8 @@ export default function Sidebar({
     { id: "midnight", label: "Midnight" },
     { id: "light", label: "Light" },
   ];
-  const [input, setInput] = useState("");
   const busyKeys = Object.keys(loading);
   const errKeys = Object.keys(errors);
-
-  async function submit(e) {
-    e.preventDefault();
-    const val = input.trim();
-    if (!val) return;
-    try {
-      await onAdd(val);
-      setInput("");
-    } catch {
-      /* error shown below */
-    }
-  }
 
   return (
     <aside className="sidebar">
@@ -145,16 +131,6 @@ export default function Sidebar({
           );
         })}
 
-        <form className="add-account" onSubmit={submit}>
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="SteamID / vanity / URL"
-          />
-          <button type="submit" title="Add account">
-            <Icon name="plus" size={16} />
-          </button>
-        </form>
         {errKeys.map((k) => (
           <div key={k} className="chip-error">
             {errors[k]}
