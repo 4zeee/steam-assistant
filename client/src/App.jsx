@@ -45,7 +45,7 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [priceTarget, setPriceTarget] = useState(null);
   const [navOpen, setNavOpen] = useState(() => localStorage.getItem("steamAssistant.navOpen") !== "0");
-  const [modal, setModal] = useState(null); // "help" | "feedback" | "support"
+  const [modal, setModal] = useState(null); // "feedback" | "support"
 
   // Shared search state for adding accounts (Welcome card + TopBar).
   const [searchQuery, setSearchQuery] = useState("");
@@ -94,7 +94,6 @@ export default function App() {
     <div className="app-shell">
       <TopBar
         onToggleSidebar={() => setNavOpen((o) => !o)}
-        onHelp={() => setModal("help")}
         onFeedback={() => setModal("feedback")}
         onSupport={() => setModal("support")}
         onAddAccount={handleAddAccount}
@@ -201,11 +200,6 @@ export default function App() {
       />
       </div>
 
-      {modal === "help" && (
-        <Modal title="Help" onClose={() => setModal(null)}>
-          <div className="modal-placeholder">Help & guides are coming soon.</div>
-        </Modal>
-      )}
       {modal === "feedback" && (
         <Modal title="Send feedback" onClose={() => setModal(null)}>
           <FeedbackForm />

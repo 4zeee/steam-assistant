@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import Icon from "./Icon.jsx";
 
-export default function TopBar({ onToggleSidebar, onHelp, onFeedback, onSupport, onAddAccount, loading, showSearch, searchQuery, onSearchChange }) {
+export default function TopBar({ onToggleSidebar, onFeedback, onSupport, onAddAccount, loading, showSearch, searchQuery, onSearchChange }) {
   const busy = Object.keys(loading || {}).length > 0;
 
   async function submit(e) {
@@ -39,9 +39,6 @@ export default function TopBar({ onToggleSidebar, onHelp, onFeedback, onSupport,
         </form>
       </div>
       <div className="topbar-actions">
-        <button className="topbar-link" onClick={onHelp}>
-          <Icon name="help" size={16} /> Help
-        </button>
         <button className="topbar-link" onClick={onFeedback}>
           <Icon name="send" size={16} /> Feedback
         </button>
