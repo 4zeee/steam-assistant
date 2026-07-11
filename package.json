@@ -9,7 +9,8 @@
     "dev:client": "npm --prefix client run dev",
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
     "build": "npm --prefix client install && npm --prefix client run build",
-    "start": "NODE_ENV=production node server/src/index.js"
+    "start": "NODE_ENV=production node server/src/index.js",
+    "share": "npm run build && concurrently -n server,tunnel -c blue,magenta \"npm start\" \"cloudflared tunnel --url http://localhost:3001\""
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
