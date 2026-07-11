@@ -77,20 +77,25 @@ app.use(
   }),
 );
 
-// CORS: in production the client is served same-origin (no cross-origin calls
-// needed) unless APP_ORIGIN is set; in dev, allow localhost.
-const allowedOrigins = PROD
+// CORS only matters for the API, and only when the client is on a DIFFERENT
+// origin than the server: in dev (Vite :5173 -> API :3001), or in prod if
+// APP_ORIGIN is set. When the client is served same-origin (prod, no APP_ORIGIN),
+// CORS isn't needed and isn't applied — so it never touches the static assets.
+const corsOrigins = PROD
   ? (process.env.APP_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean)
   : [/^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
-app.use(
-  cors({
-    origin(origin, cb) {
-      if (!origin) return cb(null, true); // same-origin / server-to-server
-      const ok = allowedOrigins.some((o) => (o instanceof RegExp ? o.test(origin) : o === origin));
-      cb(ok ? null : new Error("Origin not allowed"), ok);
-    },
-  }),
-);
+if (corsOrigins.length) {
+  app.use(
+    "/api",
+    cors({
+      origin(origin, cb) {
+        // Never throw (that surfaces as a 500); disallowed just omits CORS headers.
+        if (!origin) return cb(null, true);
+        cb(null, corsOrigins.some((o) => (o instanceof RegExp ? o.test(origin) : o === origin)));
+      },
+    }),
+  );
+}
 
 app.use(express.json({ limit: "64kb" }));
 
