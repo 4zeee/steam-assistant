@@ -423,7 +423,7 @@ export async function getRarestAchievements(steamid, limit = 24) {
   const games = (await getOwnedGames(steamid))
     .filter((g) => g.has_community_visible_stats && (g.playtime_forever || 0) > 0)
     .sort((a, b) => (b.playtime_forever || 0) - (a.playtime_forever || 0))
-    .slice(0, 150);
+    .slice(0, 50);
   const limitC = pLimit(8);
   const collected = [];
   await Promise.all(

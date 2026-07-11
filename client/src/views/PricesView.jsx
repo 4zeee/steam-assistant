@@ -277,21 +277,24 @@ function WatchButton({ watch, game }) {
 
 function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importMsg, canImport, alertsEnabled, onToggleAlerts }) {
   // Wishlist totals + games currently discounted below MSRP.
-  const summary = watch.items.reduce(
-    (acc, it) => {
-      const r = rows[it.key];
-      if (!r) return acc;
-      if (r.currentCents != null) acc.now += r.currentCents;
-      if (r.lowCents != null) acc.low += r.lowCents;
-      const msrp = r.msrpCents ?? it.msrpCents;
-      if (r.currentCents != null && msrp != null && r.currentCents < msrp) {
-        acc.deals.push({ it, cur: r.currentCents, msrp, cc: r.currency || currency, cut: Math.round(((msrp - r.currentCents) / msrp) * 100) });
-      }
-      return acc;
-    },
-    { now: 0, low: 0, deals: [] },
-  );
-  summary.deals.sort((a, b) => b.cut - a.cut);
+  const summary = useMemo(() => {
+    const acc = watch.items.reduce(
+      (acc, it) => {
+        const r = rows[it.key];
+        if (!r) return acc;
+        if (r.currentCents != null) acc.now += r.currentCents;
+        if (r.lowCents != null) acc.low += r.lowCents;
+        const msrp = r.msrpCents ?? it.msrpCents;
+        if (r.currentCents != null && msrp != null && r.currentCents < msrp) {
+          acc.deals.push({ it, cur: r.currentCents, msrp, cc: r.currency || currency, cut: Math.round(((msrp - r.currentCents) / msrp) * 100) });
+        }
+        return acc;
+      },
+      { now: 0, low: 0, deals: [] },
+    );
+    acc.deals.sort((a, b) => b.cut - a.cut);
+    return acc;
+  }, [watch.items, rows, currency]);
 
   return (
     <>

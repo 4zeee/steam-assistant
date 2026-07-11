@@ -112,7 +112,10 @@ export function useAccounts() {
       const next = regionByCc(cc);
       setRegionState(next);
       localStorage.setItem(LS_REGION, next.cc);
-      Object.keys(accounts).forEach((id) => load(id, next.cc).catch(() => {}));
+      // Stagger reloads to avoid overwhelming the server with parallel requests.
+      Object.keys(accounts).forEach((id, i) => {
+        setTimeout(() => load(id, next.cc).catch(() => {}), i * 200);
+      });
     },
     [accounts, load],
   );
@@ -121,7 +124,10 @@ export function useAccounts() {
     if (bootstrapped.current) return;
     bootstrapped.current = true;
     const stored = JSON.parse(localStorage.getItem(LS_IDS) || "[]");
-    stored.forEach((id) => load(id, region.cc).catch(() => {}));
+    // Stagger bootstrap loads to avoid overwhelming the server.
+    stored.forEach((id, i) => {
+      setTimeout(() => load(id, region.cc).catch(() => {}), i * 200);
+    });
   }, [load, region.cc]);
 
   useEffect(() => {

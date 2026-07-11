@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import StatCard from "../components/StatCard.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import Icon from "../components/Icon.jsx";
@@ -12,31 +12,34 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
   const [minCopies, setMinCopies] = useState(1);
   const fmt = (cents) => money(cents, currency);
 
-  const members = list.filter((a) => familyIds.includes(a.steamid));
-  const nonMembers = list.filter((a) => !familyIds.includes(a.steamid));
+  const members = useMemo(() => list.filter((a) => familyIds.includes(a.steamid)), [list, familyIds]);
+  const nonMembers = useMemo(() => list.filter((a) => !familyIds.includes(a.steamid)), [list, familyIds]);
 
-  const fullStats = members.length ? familyStats(members) : null;
+  const fullStats = useMemo(() => (members.length ? familyStats(members) : null), [members]);
 
-  const candidate = candidateId ? list.find((a) => a.steamid === candidateId) : null;
-  const added = candidate && fullStats ? newGamesIfAdded(candidate.games, fullStats.unionAppIds) : null;
+  const candidate = useMemo(() => (candidateId ? list.find((a) => a.steamid === candidateId) : null), [list, candidateId]);
+  const added = useMemo(() => (candidate && fullStats ? newGamesIfAdded(candidate.games, fullStats.unionAppIds) : null), [candidate, fullStats]);
 
   // Co-op / multiplayer games across the family, with how many members own a copy.
-  const mpByApp = new Map();
-  for (const m of members) {
-    for (const g of m.games) {
-      if (!(g.coop || g.multiplayer)) continue;
-      const e = mpByApp.get(g.appid) || { game: g, owners: 0 };
-      e.owners += 1;
-      mpByApp.set(g.appid, e);
+  const { playTogether, threshold } = useMemo(() => {
+    const mpByApp = new Map();
+    for (const m of members) {
+      for (const g of m.games) {
+        if (!(g.coop || g.multiplayer)) continue;
+        const e = mpByApp.get(g.appid) || { game: g, owners: 0 };
+        e.owners += 1;
+        mpByApp.set(g.appid, e);
+      }
     }
-  }
-  const threshold = Math.min(minCopies, members.length);
-  const playTogether = [...mpByApp.values()]
-    .filter((e) => e.owners >= threshold)
-    .sort((a, b) => b.owners - a.owners || (b.game.reviewPercent ?? 0) - (a.game.reviewPercent ?? 0));
+    const thr = Math.min(minCopies, members.length);
+    const list = [...mpByApp.values()]
+      .filter((e) => e.owners >= thr)
+      .sort((a, b) => b.owners - a.owners || (b.game.reviewPercent ?? 0) - (a.game.reviewPercent ?? 0));
+    return { playTogether: list, threshold: thr };
+  }, [members, minCopies]);
 
-  const A = members.find((m) => m.steamid === cmpA) || members[0];
-  const B = members.find((m) => m.steamid === cmpB) || members[1];
+  const A = useMemo(() => members.find((m) => m.steamid === cmpA) || members[0], [members, cmpA]);
+  const B = useMemo(() => members.find((m) => m.steamid === cmpB) || members[1], [members, cmpB]);
 
   return (
     <div className="view">

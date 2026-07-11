@@ -5,7 +5,7 @@ import Icon from "../components/Icon.jsx";
 import { valueStats, money, hours } from "../lib/stats.js";
 
 export default function ValueView({ account, currency = "USD" }) {
-  const s = useMemo(() => (account ? valueStats(account.games) : null), [account]);
+  const s = useMemo(() => (account ? valueStats(account.games) : null), [account?.games]);
   if (!account || !s) return null;
 
   const fmt = (cents) => money(cents, currency);

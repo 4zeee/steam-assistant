@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import ProfileHero from "../components/ProfileHero.jsx";
 import LibraryTable, { COLUMNS } from "../components/LibraryTable.jsx";
 import Icon from "../components/Icon.jsx";
@@ -36,9 +36,18 @@ function exportGames(games, name, format) {
 const COL_BY_KEY = Object.fromEntries(COLUMNS.map((c) => [c.key, c]));
 
 export default function LibraryView({ account }) {
-  const [query, setQuery] = useState("");
+  const [rawQuery, setQuery] = useState("");
   const [sortKey, setSortKey] = useState("name");
   const [sortDir, setSortDir] = useState("asc");
+  const [query, setDebouncedQuery] = useState("");
+  const debounceRef = useRef(null);
+
+  function handleQuery(value) {
+    setQuery(value);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedQuery(value), 200);
+  }
+  useEffect(() => () => clearTimeout(debounceRef.current), []);
 
   function handleSort(key) {
     if (key === sortKey) {
@@ -72,7 +81,7 @@ export default function LibraryView({ account }) {
       if (col.type === "number") return (av - bv) * dir;
       return String(av).localeCompare(String(bv)) * dir;
     });
-  }, [account, sortKey, sortDir, query]);
+  }, [account?.games, account?.steamid, sortKey, sortDir, query]);
 
   if (!account) return null;
 
@@ -87,8 +96,8 @@ export default function LibraryView({ account }) {
         <input
           className="filter"
           placeholder="Filter by name, publisher, or genre…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          value={rawQuery}
+          onChange={(e) => handleQuery(e.target.value)}
         />
         <span className="muted">
           Showing {games.length} of {account.count} games

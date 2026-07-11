@@ -23,7 +23,7 @@ export default function BacklogView({ account }) {
   const toggleBacklog = (appid, isBacklog) => patch(appid, { status: isBacklog ? "" : "backlog" });
 
   // The player's 10 most-recently-played games drive the "abandoned vs in-progress" call.
-  const recentSet = useMemo(() => recentlyPlayedSet(account?.games || [], 10), [account]);
+  const recentSet = useMemo(() => recentlyPlayedSet(account?.games || [], 10), [account?.games]);
 
   // Rollup: total hours to clear everything still unfinished (with an estimate set).
   const toBeat = useMemo(() => {
@@ -37,7 +37,7 @@ export default function BacklogView({ account }) {
       }
     });
     return { hours: Math.round(hours), count };
-  }, [account, backlog, recentSet]);
+  }, [account?.games, backlog, recentSet]);
 
   const counts = useMemo(() => {
     const c = {};
@@ -46,7 +46,7 @@ export default function BacklogView({ account }) {
       c[st] = (c[st] || 0) + 1;
     });
     return c;
-  }, [account, backlog, recentSet]);
+  }, [account?.games, backlog, recentSet]);
 
   const rows = useMemo(() => {
     if (!account) return [];
@@ -55,7 +55,7 @@ export default function BacklogView({ account }) {
       .filter((g) => (q ? g.name.toLowerCase().includes(q) : true))
       .filter((g) => (filter === "all" ? true : effectiveStatus(g, backlog, recentSet) === filter))
       .sort((a, b) => (b.playtimeForever || 0) - (a.playtimeForever || 0));
-  }, [account, backlog, filter, query, recentSet]);
+  }, [account?.games, backlog, filter, query, recentSet]);
 
   if (!account) return null;
 

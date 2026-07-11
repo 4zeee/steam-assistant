@@ -7,7 +7,7 @@ import { fetchBulkPrices } from "../api.js";
 export function useWatchlistPrices(items, country) {
   const [prices, setPrices] = useState({}); // key -> { currentCents, lowCents, msrpCents, currency }
 
-  const keySig = items.map((i) => i.key).join(",");
+  const keySig = useMemo(() => items.map((i) => i.key).join(","), [items]);
 
   useEffect(() => {
     let cancelled = false;

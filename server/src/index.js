@@ -48,7 +48,11 @@ if (PROD) {
   app.set("trust proxy", 1);
   app.use((req, res, next) => {
     if (req.headers["x-forwarded-proto"] === "http" && req.headers.host) {
-      return res.redirect(308, `https://${req.headers.host}${req.url}`);
+      // Only allow safe characters in the Host header to prevent CRLF injection.
+      const host = req.headers.host;
+      if (/^[a-zA-Z0-9._: -]+$/.test(host)) {
+        return res.redirect(308, `https://${host}${req.url}`);
+      }
     }
     next();
   });
@@ -346,6 +350,9 @@ app.post("/api/prices/bulk", async (req, res) => {
 // GET /api/price?appid=... | id=... | title=... & country=US
 app.get("/api/price", async (req, res) => {
   try {
+    if (!req.query.appid && !req.query.id && !req.query.title) {
+      return res.status(400).json({ error: "Provide appid, id, or title" });
+    }
     if (req.query.appid && !isAppid(req.query.appid)) return res.status(400).json({ error: "Invalid appid" });
     if (req.query.id && !isItadId(req.query.id)) return res.status(400).json({ error: "Invalid id" });
     const report = await buildPriceReport({
@@ -389,13 +396,15 @@ app.post("/api/feedback", feedbackLimiter, async (req, res) => {
     if (!message || !String(message).trim()) {
       return res.status(400).json({ error: "Please enter some feedback first." });
     }
+    // Strip control characters (except \n \r \t) to prevent log injection.
+    const clean = (s) => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "");
     const entry = {
       at: new Date().toISOString(),
-      category: String(category || "general").slice(0, 40),
-      email: email ? String(email).slice(0, 200) : null,
-      message: String(message).slice(0, 5000),
+      category: clean(category || "general").slice(0, 40),
+      email: email ? clean(email).slice(0, 200) : null,
+      message: clean(message).slice(0, 5000),
     };
-    await mkdir(FEEDBACK_DIR, { recursive: true });
+    await mkdir(FEEDBACK_DIR, { recursive: true, mode: 0o700 });
     const filePath = path.join(FEEDBACK_DIR, "feedback.jsonl");
     // Rotate if file exceeds size limit.
     try {
@@ -404,7 +413,7 @@ app.post("/api/feedback", feedbackLimiter, async (req, res) => {
         await rename(filePath, filePath + "." + Date.now());
       }
     } catch { /* file may not exist yet */ }
-    await appendFile(filePath, JSON.stringify(entry) + "\n");
+    await appendFile(filePath, JSON.stringify(entry) + "\n", { mode: 0o600 });
     if (mailConfigured()) {
       sendFeedbackEmail(entry).catch((e) => console.error("[feedback email]", e.message));
     }
@@ -424,6 +433,20 @@ if (PROD) {
     res.sendFile(path.join(dist, "index.html"));
   });
 }
+
+// 404 for unknown /api/ routes: return JSON, not Express's default HTML page.
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Endpoint not found" });
+});
+
+// Catch-all error handler: always return JSON for /api/ routes (never HTML).
+app.use("/api", (err, _req, res, _next) => {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error("[api error]", err);
+  if (!res.headersSent) {
+    res.status(status).json({ error: status >= 500 && PROD ? "Something went wrong." : err.message || "Unexpected error" });
+  }
+});
 
 // Dev binds to loopback (keys not reachable off-machine); prod binds to all
 // interfaces so the host's proxy can route to the container.

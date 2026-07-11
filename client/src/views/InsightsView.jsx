@@ -37,7 +37,7 @@ export default function InsightsView({ account, currency = "USD" }) {
         .sort((a, b) => b.playtime2weeks - a.playtime2weeks)
         .slice(0, 8),
     };
-  }, [account]);
+  }, [account?.games]);
 
   if (!account || !stats) return null;
   const { genres, buckets, recs, ach, recent } = stats;

@@ -34,7 +34,15 @@ function getTransporter() {
 const oneLine = (s) => String(s || "").replace(/[\r\n]+/g, " ").trim();
 const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || ""));
 
+// Throttle outbound emails to avoid hammering the SMTP server under load.
+let lastEmailSentAt = 0;
+const EMAIL_THROTTLE_MS = 2_000; // 1 email per 2 seconds
+
 export async function sendFeedbackEmail({ category, message, email }) {
+  const now = Date.now();
+  if (now - lastEmailSentAt < EMAIL_THROTTLE_MS) return; // silently skip under load
+  lastEmailSentAt = now;
+
   const e = env();
   const cat = oneLine(category).slice(0, 40) || "general";
   const replyTo = validEmail(email) ? email : undefined;

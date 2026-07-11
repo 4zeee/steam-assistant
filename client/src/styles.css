@@ -368,7 +368,7 @@ table.library {
 .library th.sortable:hover { color: var(--accent); }
 .library.compact th, .library.compact td { padding: 9px 14px; }
 .arrow { margin-left: 6px; font-size: 10px; color: var(--accent); }
-.library tbody tr { transition: background 0.15s ease; }
+.library tbody tr { transition: background 0.15s ease; content-visibility: auto; contain-intrinsic-size: 0 50px; }
 .library tbody tr:hover { background: var(--hover); }
 
 .game-cell { display: flex; align-items: center; gap: 11px; }

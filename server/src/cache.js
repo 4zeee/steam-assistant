@@ -12,7 +12,7 @@ export const CACHE_DIR = process.env.CACHE_DIR || path.join(__dirname, "..", ".c
 const stores = new Map(); // namespace -> { data, loaded, flushTimer }
 
 async function ensureDir() {
-  await mkdir(CACHE_DIR, { recursive: true });
+  await mkdir(CACHE_DIR, { recursive: true, mode: 0o700 });
 }
 
 async function load(namespace) {
@@ -40,6 +40,7 @@ function scheduleFlush(namespace) {
       await writeFile(
         path.join(CACHE_DIR, `${namespace}.json`),
         JSON.stringify(store.data),
+        { mode: 0o600 },
       );
     } catch (err) {
       console.error(`[cache] failed to flush ${namespace}:`, err.message);
