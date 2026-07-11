@@ -133,7 +133,18 @@ sends HSTS.
 `NODE_ENV=production STEAM_API_KEY=... ITAD_API_KEY=... npm start`.
 
 Recommended host: **Fly.io** or **Render** — both give automatic HTTPS, env-var
-secrets, and deploy-from-git, and run the Dockerfile as-is.
+secrets, and deploy-from-git, and run the Dockerfile as-is. Ready-made configs are
+included:
+
+- **Fly.io** (`fly.toml`, with a persistent volume for the cache):
+  ```bash
+  fly launch --no-deploy --copy-config     # rename `app` first
+  fly volumes create steam_assistant_data --size 1
+  fly secrets set STEAM_API_KEY=xxx ITAD_API_KEY=xxx
+  fly deploy
+  ```
+- **Render** (`render.yaml` blueprint) — set the two keys in the dashboard; the
+  persistent disk needs a paid instance type.
 
 ### Handling traffic (so you don't hit rate limits)
 

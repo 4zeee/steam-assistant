@@ -1,0 +1,26 @@
+# Render blueprint. Push to a repo, then "New + → Blueprint" and point Render here.
+# STEAM_API_KEY and ITAD_API_KEY are marked sync:false — set them in the dashboard.
+# The persistent disk requires a paid instance type (free web services have none).
+services:
+  - type: web
+    name: steam-assistant
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    numInstances: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: CACHE_DIR
+        value: /data/cache
+      - key: STEAM_API_KEY
+        sync: false
+      - key: ITAD_API_KEY
+        sync: false
+    disk:
+      name: cache
+      mountPath: /data
+      sizeGB: 1

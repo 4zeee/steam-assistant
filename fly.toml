@@ -1,0 +1,33 @@
+# Fly.io deploy config. Rename `app` to a globally-unique name, then:
+#   fly launch --no-deploy --copy-config      # registers the app
+#   fly volumes create steam_assistant_data --size 1
+#   fly secrets set STEAM_API_KEY=xxx ITAD_API_KEY=xxx
+#   fly deploy
+app = "steam-assistant"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3001"
+  CACHE_DIR = "/data/cache"
+
+# Persistent volume so the server cache survives restarts/deploys.
+[[mounts]]
+  source = "steam_assistant_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3001
+  force_https = true
+  auto_stop_machines = false
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "get"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
