@@ -38,7 +38,7 @@ export async function sendFeedbackEmail({ category, message, email }) {
   const e = env();
   const cat = oneLine(category).slice(0, 40) || "general";
   const replyTo = validEmail(email) ? email : undefined;
-  await getTransporter().sendMail({
+  return getTransporter().sendMail({
     from: e.from,
     to: e.to,
     replyTo,
