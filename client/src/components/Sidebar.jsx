@@ -188,11 +188,7 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-foot">
-        <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noreferrer">
-          Steam API key
-        </a>
-        <span>·</span>
-        <span>{list.length} loaded</span>
+        <span>{list.length} account{list.length !== 1 ? "s" : ""} loaded</span>
       </div>
     </aside>
   );
