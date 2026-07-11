@@ -27,6 +27,7 @@ import {
   itadConfigured,
   ItadError,
 } from "./itad.js";
+import { mailConfigured, sendFeedbackEmail } from "./mail.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -330,8 +331,13 @@ app.post("/api/feedback", feedbackLimiter, async (req, res) => {
       email: email ? String(email).slice(0, 200) : null,
       message: String(message).slice(0, 5000),
     };
+    // Durable local record first, so nothing is lost even if email fails.
     await mkdir(FEEDBACK_DIR, { recursive: true });
     await appendFile(path.join(FEEDBACK_DIR, "feedback.jsonl"), JSON.stringify(entry) + "\n");
+    // Then email it, if SMTP is configured. A send failure must not fail the request.
+    if (mailConfigured()) {
+      sendFeedbackEmail(entry).catch((e) => console.error("[feedback email]", e.message));
+    }
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json(errBody(err, 500));

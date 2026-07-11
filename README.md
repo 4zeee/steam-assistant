@@ -132,6 +132,12 @@ sends HSTS.
 **Without Docker:** `npm run build` (builds the client) then
 `NODE_ENV=production STEAM_API_KEY=... ITAD_API_KEY=... npm start`.
 
+**Feedback to your inbox:** set the `SMTP_*` + `FEEDBACK_TO` env vars (see
+`server/.env.example`) and feedback submissions are emailed to you with the
+sender's address as `Reply-To`. Every submission is also written to
+`CACHE_DIR/feedback.jsonl` as a durable backup; if SMTP is unset, that log is the
+only record. Email failures never fail a submission.
+
 Recommended host: **Fly.io** or **Render** — both give automatic HTTPS, env-var
 secrets, and deploy-from-git, and run the Dockerfile as-is. Ready-made configs are
 included:
