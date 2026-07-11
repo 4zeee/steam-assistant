@@ -18,6 +18,10 @@ import FamilyView from "./views/FamilyView.jsx";
 import BacklogView from "./views/BacklogView.jsx";
 
 const LS_VIEW = "steamAssistant.view";
+
+// Only allow Steam CDN URLs in CSS/image contexts to prevent CSS injection.
+const STEAM_CDN = /^https:\/\/[^"'\s]*\.steamstatic\.com\b/;
+const safeUrl = (u) => (typeof u === "string" && STEAM_CDN.test(u) ? u : null);
 const LS_FAMILY = "steamAssistant.family";
 
 export default function App() {
@@ -68,9 +72,9 @@ export default function App() {
   // The profile backdrop is a dark photo — skip it in light mode so dark text on
   // transparent areas stays readable.
   const showBackdrop = theme.mode !== "light";
-  const bgWebm = showBackdrop ? bg?.appBackgroundVideoWebm : null;
-  const bgMp4 = showBackdrop ? bg?.appBackgroundVideoMp4 : null;
-  const bgImage = showBackdrop ? bg?.appBackgroundImage : null;
+  const bgWebm = showBackdrop ? safeUrl(bg?.appBackgroundVideoWebm) : null;
+  const bgMp4 = showBackdrop ? safeUrl(bg?.appBackgroundVideoMp4) : null;
+  const bgImage = showBackdrop ? safeUrl(bg?.appBackgroundImage) : null;
   const bgVideo = bgWebm || bgMp4;
 
   return (
@@ -198,12 +202,12 @@ function Welcome({ loading, progress }) {
     <div className="welcome">
       <div className="welcome-card">
         <span className="welcome-logo">
-          <Icon name="gamepad" size={30} />
+          <img src="/logo.jpg" alt="Ludus" width="60" height="60" style={{ borderRadius: 14 }} />
         </span>
-        <h1>Steam Assistant</h1>
+        <h1>Ludus</h1>
         <p>
-          A companion for your Steam library — sort and value your games, track
-          prices, merge family libraries, and manage your backlog.
+          A companion for your Steam library. Sort, value, and track prices on
+          your games, share family libraries, and manage your backlog.
         </p>
         {loading ? (
           <div className="welcome-loading">
@@ -220,7 +224,7 @@ function Welcome({ loading, progress }) {
         ) : (
           <>
             <p className="muted">
-              Add an account in the sidebar to begin — a SteamID64, a vanity name, or a full profile URL.
+              Add an account in the sidebar to begin. A SteamID64, a vanity name, or a full profile URL.
             </p>
             <p className="muted small">
               The target profile's <strong>game details</strong> must be set to Public in Steam privacy settings.

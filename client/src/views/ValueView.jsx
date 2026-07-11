@@ -10,11 +10,11 @@ export default function ValueView({ account, currency = "USD" }) {
 
   const fmt = (cents) => money(cents, currency);
   const rate = (n) => new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n);
-  const cph = s.costPerHour != null ? rate(s.costPerHour) : "—";
+  const cph = s.costPerHour != null ? rate(s.costPerHour) : "–";
 
   return (
     <div className="view">
-      <PageTitle icon="wallet" title={`Account Value — ${account.profile?.name}`} />
+      <PageTitle icon="wallet" title={`Account Value: ${account.profile?.name}`} />
 
       <div className="stat-grid">
         <StatCard
@@ -42,7 +42,7 @@ export default function ValueView({ account, currency = "USD" }) {
         <StatCard
           label="Average cost per hour"
           value={cph}
-          sub="total value ÷ total hours — lower is better"
+          sub="total value ÷ total hours. Lower is better."
           hint="Library value divided by total hours played."
           accent="var(--good)"
         />

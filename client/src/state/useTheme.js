@@ -14,10 +14,6 @@ function shade(hex, factor) {
   const { r, g, b } = parse(hex);
   return `#${[r, g, b].map((c) => clamp(c * factor).toString(16).padStart(2, "0")).join("")}`;
 }
-function rgba(hex, a) {
-  const { r, g, b } = parse(hex);
-  return `rgba(${r}, ${g}, ${b}, ${a})`;
-}
 
 // Manages the color theme (dark / midnight / light) and the accent color, applied
 // via CSS custom properties on <html> and persisted to localStorage.
@@ -35,7 +31,6 @@ export function useTheme() {
     const valid = /^#[0-9a-fA-F]{6}$/.test(accent) ? accent : DEFAULT_ACCENT;
     s.setProperty("--accent", valid);
     s.setProperty("--accent-strong", shade(valid, 0.82));
-    s.setProperty("--accent-glow", rgba(valid, 0.35));
     localStorage.setItem(LS_ACCENT, accent);
   }, [accent]);
 

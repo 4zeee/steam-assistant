@@ -61,12 +61,12 @@ export default function BacklogView({ account }) {
 
   return (
     <div className="view">
-      <PageTitle icon="check" title={`Backlog — ${account.profile?.name}`} />
+      <PageTitle icon="check" title={`Backlog: ${account.profile?.name}`} />
 
       <div className="stat-grid">
         <StatCard
           label="Time to clear your backlog"
-          value={toBeat.count ? `≈ ${toBeat.hours.toLocaleString()} h` : "—"}
+          value={toBeat.count ? `≈ ${toBeat.hours.toLocaleString()} h` : "–"}
           sub={
             toBeat.count
               ? `across ${toBeat.count} unfinished game${toBeat.count !== 1 ? "s" : ""} you've estimated`
@@ -120,7 +120,7 @@ export default function BacklogView({ account }) {
             <th>Completion</th>
             <th className="num" title="Your estimate of hours to finish this game">Hrs to beat</th>
             <th title="Status we guessed from playtime and achievements">Detected</th>
-            <th title="Your status — defaults to Detected until you change it">Your status</th>
+            <th title="Your status. Defaults to Detected until you change it.">Your status</th>
           </tr>
         </thead>
         <tbody>
@@ -144,7 +144,7 @@ export default function BacklogView({ account }) {
                     </a>
                   </div>
                 </td>
-                <td className="num">{g.playtimeHours > 0 ? `${g.playtimeHours} h` : <span className="muted">—</span>}</td>
+                <td className="num">{g.playtimeHours > 0 ? `${g.playtimeHours} h` : <span className="muted">–</span>}</td>
                 <td>
                   {g.completion != null ? (
                     <div className="completion">
@@ -154,7 +154,7 @@ export default function BacklogView({ account }) {
                       <span>{g.completion}%</span>
                     </div>
                   ) : (
-                    <span className="muted">—</span>
+                    <span className="muted">–</span>
                   )}
                 </td>
                 <td className="num">
@@ -163,7 +163,7 @@ export default function BacklogView({ account }) {
                     type="number"
                     min="0"
                     step="0.5"
-                    placeholder="—"
+                    placeholder="–"
                     value={backlog[g.appid]?.hoursToBeat ?? ""}
                     onChange={(e) => setHours(g.appid, e.target.value)}
                   />

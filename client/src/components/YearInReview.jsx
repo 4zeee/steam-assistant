@@ -35,7 +35,7 @@ export default function YearInReview({ account, currency = "USD", onClose }) {
           <Stat label="Hours played" value={v.totalHours.toLocaleString()} />
           <Stat label="Library value" value={money(v.totalValueCents, currency)} />
           <Stat label="Games finished" value={a.perfectGames} />
-          <Stat label="Avg completion" value={v.avgCompletion != null ? `${v.avgCompletion.toFixed(0)}%` : "—"} />
+          <Stat label="Avg completion" value={v.avgCompletion != null ? `${v.avgCompletion.toFixed(0)}%` : "–"} />
           <Stat label="Never opened" value={v.neverPlayedCount} />
         </div>
 
@@ -58,7 +58,7 @@ export default function YearInReview({ account, currency = "USD", onClose }) {
           </div>
         </div>
 
-        <div className="yir-foot">Steam Assistant · screenshot to share</div>
+        <div className="yir-foot">Ludus · {new Date().getFullYear()}</div>
       </div>
     </div>
   );

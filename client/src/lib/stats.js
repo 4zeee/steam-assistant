@@ -2,17 +2,17 @@
 
 export const money = (cents, currency = "USD") =>
   cents == null
-    ? "—"
+    ? "–"
     : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
 
-export const hours = (h) => (h > 0 ? `${h.toLocaleString()} h` : "—");
+export const hours = (h) => (h > 0 ? `${h.toLocaleString()} h` : "–");
 
 // ---- Backlog status ----
 export const STATUS_META = {
   unplayed: { label: "Unplayed", color: "#8f98a0" },
   backlog: { label: "Backlog", color: "#c77dff" },
   in_progress: { label: "In Progress", color: "#66c0f4" },
-  beaten: { label: "Beaten", color: "#57cbde" },
+  beaten: { label: "Beaten", color: "#e6b53d" },
   completed: { label: "Completed", color: "#66a832" },
   abandoned: { label: "Abandoned", color: "#c0392b" },
 };

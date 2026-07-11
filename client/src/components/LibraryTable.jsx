@@ -22,14 +22,14 @@ export const COLUMNS = [
     label: "Publisher",
     type: "text",
     get: (g) => g.publisher,
-    render: (g) => g.publisher || <span className="muted">—</span>,
+    render: (g) => g.publisher || <span className="muted">–</span>,
   },
   {
     key: "priceCents",
     label: "Price",
     type: "number",
     get: (g) => g.priceCents,
-    render: (g) => g.priceFormatted || <span className="muted">—</span>,
+    render: (g) => g.priceFormatted || <span className="muted">–</span>,
   },
   {
     key: "rating",
@@ -42,7 +42,7 @@ export const COLUMNS = [
   {
     key: "completion",
     label: "Completion",
-    type: "number",
+    type: "text",
     get: (g) => g.completion,
     render: (g) =>
       g.completion != null ? (
@@ -61,14 +61,14 @@ export const COLUMNS = [
     label: "Playtime",
     type: "number",
     get: (g) => g.playtimeForever,
-    render: (g) => (g.playtimeHours > 0 ? `${g.playtimeHours} h` : <span className="muted">—</span>),
+    render: (g) => (g.playtimeHours > 0 ? `${g.playtimeHours} h` : <span className="muted">–</span>),
   },
   {
     key: "releaseDate",
     label: "Released",
     type: "text",
     get: (g) => g.releaseDate,
-    render: (g) => g.releaseDate || <span className="muted">—</span>,
+    render: (g) => g.releaseDate || <span className="muted">–</span>,
   },
 ];
 
@@ -81,7 +81,7 @@ function metaClass(score) {
 // Steam review score (% positive), colored by threshold, with the label +
 // review count in the tooltip.
 function RatingBadge({ g }) {
-  if (g.reviewPercent == null) return <span className="muted">—</span>;
+  if (g.reviewPercent == null) return <span className="muted">–</span>;
   return (
     <span
       className={`reviewscore ${metaClass(g.reviewPercent)}`}

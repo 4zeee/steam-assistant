@@ -42,7 +42,7 @@ export default function CommandPalette({ open, onClose, games, onPick }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search your games — jump to price history…"
+            placeholder="Search your games, jump to price history…"
           />
           <span className="cmdk-hint">esc</span>
         </div>

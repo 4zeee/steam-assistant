@@ -47,7 +47,7 @@ export default function InsightsView({ account, currency = "USD" }) {
   return (
     <div className="view">
       <div className="view-head">
-        <PageTitle icon="compass" title={`Insights — ${account.profile?.name}`} />
+        <PageTitle icon="compass" title={`Insights: ${account.profile?.name}`} />
         <button className="ghost-btn" onClick={() => setYir(true)}>
           <Icon name="star" size={14} /> Year in review
         </button>
@@ -78,7 +78,7 @@ export default function InsightsView({ account, currency = "USD" }) {
             </div>
           </div>
         ) : (
-          <div className="empty-panel">No unplayed rated games — you've started everything worth playing!</div>
+          <div className="empty-panel">No unplayed rated games. You've started everything worth playing!</div>
         )}
 
         {recs.almostThere.length > 0 && (
@@ -132,14 +132,14 @@ export default function InsightsView({ account, currency = "USD" }) {
       <div className="stat-grid">
         <StatCard label="Perfect games (100%)" value={ach.perfectGames} sub={`of ${ach.gamesWithAchievements} with achievements`} accent="var(--good)" />
         <StatCard label="Achievements earned" value={ach.totalEarned.toLocaleString()} sub={`of ${ach.totalPossible.toLocaleString()} possible`} />
-        <StatCard label="Overall completion" value={ach.overall != null ? `${ach.overall}%` : "—"} sub="across all achievement games" accent="var(--accent)" />
+        <StatCard label="Overall completion" value={ach.overall != null ? `${ach.overall}%` : "–"} sub="across all achievement games" accent="var(--accent)" />
       </div>
       <h2 className="section-title">Closest to 100%</h2>
       <div className="panel">
         {ach.closest.map((g) => (
           <div className="mini-row" key={g.appid}>
             <span className="mini-name">{g.name}</span>
-            <div className="completion" style={{ flex: "0 0 200px" }}>
+            <div className="completion">
               <div className="bar"><div className="bar-fill" style={{ width: `${g.completion}%` }} /></div>
               <span>{g.completion}%</span>
             </div>
@@ -159,7 +159,7 @@ export default function InsightsView({ account, currency = "USD" }) {
       </h2>
       {rarestErr && <div className="empty-panel">{rarestErr}</div>}
       {rarest == null && !rarestLoading && !rarestErr && (
-        <div className="empty-panel muted">By global unlock rate — click “Show” to scan your played games (first scan takes a few seconds).</div>
+        <div className="empty-panel muted">By global unlock rate. Click “Show” to scan your played games (first scan takes a few seconds).</div>
       )}
       {rarestLoading && <div className="empty-panel">Scanning your games for their rarest unlocks…</div>}
       {rarest && rarest.length > 0 && (

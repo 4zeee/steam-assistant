@@ -57,11 +57,11 @@ export default function Sidebar({
     <aside className="sidebar">
       <div className="brand">
         <span className="brand-logo">
-          <Icon name="gamepad" size={22} />
+          <img src="/logo.jpg" alt="" />
         </span>
         <div>
-          <div className="brand-title">Steam Assistant</div>
-          <div className="brand-sub">Library companion</div>
+          <div className="brand-title">Ludus</div>
+          <div className="brand-sub">Steam Library Companion</div>
         </div>
       </div>
 

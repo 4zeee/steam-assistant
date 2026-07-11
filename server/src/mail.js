@@ -42,7 +42,7 @@ export async function sendFeedbackEmail({ category, message, email }) {
     from: e.from,
     to: e.to,
     replyTo,
-    subject: `[Steam Assistant] ${cat} feedback`,
+    subject: `[Ludus] ${cat} feedback`,
     text: `Category: ${cat}\nFrom: ${replyTo || "(anonymous)"}\n\n${String(message || "").slice(0, 5000)}`,
   });
 }

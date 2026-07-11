@@ -7,7 +7,7 @@ export default function TopBar({ onToggleSidebar, onHelp, onFeedback, onSupport 
       <button className="topbar-toggle" onClick={onToggleSidebar} title="Toggle menu">
         <Icon name="menu" size={20} />
       </button>
-      <div className="topbar-brand">Steam Assistant</div>
+      <div className="topbar-brand">Ludus</div>
       <div className="topbar-actions">
         <button className="topbar-link" onClick={onHelp}>
           <Icon name="help" size={16} /> Help

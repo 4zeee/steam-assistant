@@ -53,7 +53,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
               <button onClick={() => onRemoveMember(m.steamid)} title="Remove from family"><Icon name="x" size={13} /></button>
             </div>
           ))}
-          {members.length === 0 && <span className="muted">No members yet — add loaded accounts to build a family.</span>}
+          {members.length === 0 && <span className="muted">No members yet. Add loaded accounts to build a family.</span>}
         </div>
         {nonMembers.length > 0 && (
           <div className="toolbar" style={{ margin: "10px 0 0" }}>
@@ -94,7 +94,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
           {members.length >= 2 && (
             <>
               <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span>Play together — co-op / multiplayer ({playTogether.length})</span>
+                <span>Play together: co-op / multiplayer ({playTogether.length})</span>
                 <div className="copies-select">
                   <span>owned by at least</span>
                   <select value={minCopies} onChange={(e) => setMinCopies(Number(e.target.value))}>
@@ -169,7 +169,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
               <h2 className="section-title">"If we add this account…" simulator</h2>
               <div className="toolbar">
                 <select className="filter" value={candidateId} onChange={(e) => setCandidateId(e.target.value)}>
-                  <option value="">— pick a loaded account outside the family —</option>
+                  <option value="">Pick a loaded account outside the family</option>
                   {nonMembers.map((a) => (
                     <option key={a.steamid} value={a.steamid}>{a.profile?.name || a.steamid}</option>
                   ))}

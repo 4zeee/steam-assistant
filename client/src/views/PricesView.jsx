@@ -6,16 +6,16 @@ import PriceChart from "../components/PriceChart.jsx";
 import { priceConfig, searchPrices, fetchPrice } from "../api.js";
 
 const money = (cents, currency = "USD") =>
-  cents == null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
+  cents == null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
 
 // "Should I buy now?" verdict from current price vs all-time low.
 function dealVerdict(cur, atl) {
   if (cur == null || atl == null) return null;
-  if (cur <= atl) return { label: "Great buy — at its all-time low", cls: "good" };
+  if (cur <= atl) return { label: "Great buy. At its all-time low.", cls: "good" };
   const pct = ((cur - atl) / atl) * 100;
-  if (pct <= 15) return { label: `Good buy — ${Math.round(pct)}% above its low`, cls: "good" };
-  if (pct <= 40) return { label: `Okay — ${Math.round(pct)}% above its low`, cls: "ok" };
-  return { label: `Wait — ${Math.round(pct)}% above its low`, cls: "bad" };
+  if (pct <= 15) return { label: `Good buy. ${Math.round(pct)}% above its low.`, cls: "good" };
+  if (pct <= 40) return { label: `Okay. ${Math.round(pct)}% above its low.`, cls: "ok" };
+  return { label: `Wait. ${Math.round(pct)}% above its low.`, cls: "bad" };
 }
 
 export default function PricesView({ country = "US", currency = "USD", library = [], steamid, watch, watchPrices = {}, target, alertsEnabled, onToggleAlerts }) {
@@ -208,7 +208,7 @@ export default function PricesView({ country = "US", currency = "USD", library =
             <StatCard label="Low (past 3 months)" value={money(report.lows?.m3?.cents, repCurrency)} />
             <StatCard
               label="Current vs all-time low"
-              value={atNow != null && atl != null ? (atNow <= atl ? "Best ever" : `+${money(atNow - atl, repCurrency)}`) : "—"}
+              value={atNow != null && atl != null ? (atNow <= atl ? "Best ever" : `+${money(atNow - atl, repCurrency)}`) : "–"}
               sub={atNow != null && atl != null && atNow > atl ? "above the all-time low" : "you won't beat this"}
               accent={atAllTimeLow ? "var(--good)" : undefined}
             />
@@ -233,7 +233,7 @@ export default function PricesView({ country = "US", currency = "USD", library =
                 <tr key={i}>
                   <td>{d.shop}</td>
                   <td className="num">{money(d.price?.cents, repCurrency)}</td>
-                  <td className="num">{d.cut > 0 ? `−${d.cut}%` : "—"}</td>
+                  <td className="num">{d.cut > 0 ? `−${d.cut}%` : "–"}</td>
                   <td className="num">{money(d.storeLow?.cents, repCurrency)}</td>
                   <td className="num">
                     {d.url && <a href={d.url} target="_blank" rel="noreferrer">visit ↗</a>}
@@ -350,17 +350,32 @@ function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importM
           </tr>
         </thead>
         <tbody>
-          {watch.items.map((it) => {
+          {[...watch.items]
+            .sort((a, b) => {
+              const ra = rows[a.key], rb = rows[b.key];
+              const curA = ra?.currentCents, curB = rb?.currentCents;
+              const atlA = ra?.lowCents, atlB = rb?.lowCents;
+              const msrpA = ra?.msrpCents ?? a.msrpCents, msrpB = rb?.msrpCents ?? b.msrpCents;
+              const aIsAtl = curA != null && atlA != null && curA <= atlA;
+              const bIsAtl = curB != null && atlB != null && curB <= atlB;
+              const aOnSale = curA != null && msrpA != null && curA < msrpA && !aIsAtl;
+              const bOnSale = curB != null && msrpB != null && curB < msrpB && !bIsAtl;
+              const priority = (isAtl, onSale) => isAtl ? 0 : onSale ? 1 : 2;
+              return priority(aIsAtl, aOnSale) - priority(bIsAtl, bOnSale);
+            })
+            .map((it) => {
             const r = rows[it.key];
             const cc = r?.currency || currency;
             const cur = r?.currentCents ?? null;
             const msrp = r?.msrpCents ?? it.msrpCents ?? null;
             const atl = r?.lowCents ?? null;
             const targetCents = it.target != null ? Math.round(it.target * 100) : null;
+            const isAtl = cur != null && atl != null && cur <= atl;
+            const onSale = cur != null && msrp != null && cur < msrp && !isAtl;
             let status = "not tracked";
             let cls = "muted";
             if (cur != null) {
-              if (atl != null && cur <= atl) { status = "At all-time low"; cls = "good"; }
+              if (isAtl) { status = "At all-time low"; cls = "good"; }
               else if (targetCents != null && cur <= targetCents) { status = "Below target"; cls = "good"; }
               else if (targetCents != null) { status = `${money(cur - targetCents, cc)} above target`; cls = ""; }
               else status = "Tracking";
@@ -368,7 +383,7 @@ function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importM
               status = "not on ITAD";
             }
             return (
-              <tr key={it.key}>
+              <tr key={it.key} className={isAtl ? "row-atl" : onSale ? "row-sale" : ""}>
                 <td>
                   <button className="linkish" onClick={() => onOpen({ id: it.id, appid: it.appid, title: it.title })}>
                     {it.title || r?.game?.title || `App ${it.appid || it.key}`}

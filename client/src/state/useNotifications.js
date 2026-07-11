@@ -36,7 +36,7 @@ export function useNotifications(items, prices) {
         if (!notified.current.has(it.key)) {
           notified.current.add(it.key);
           try {
-            new Notification(`${it.title || "A watched game"} — ${atLow ? "all-time low!" : "below your target!"}`, {
+            new Notification(`${it.title || "A watched game"}. ${atLow ? "all-time low!" : "below your target!"}`, {
               body: `Now ${money(p.currentCents, p.currency)}`,
             });
           } catch {

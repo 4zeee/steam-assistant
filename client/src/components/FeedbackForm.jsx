@@ -37,7 +37,7 @@ export default function FeedbackForm() {
       <div className="feedback-done">
         <div className="feedback-check"><Icon name="check" size={22} /></div>
         <p><strong>Thanks for the feedback!</strong></p>
-        <p className="muted">It's been logged. We read everything.</p>
+        <p className="muted">It's been logged.</p>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export default function FeedbackForm() {
       />
       <div className="feedback-count">{message.length}/5000</div>
 
-      <label className="field-label">Email <span className="muted">(optional — if you'd like a reply)</span></label>
+      <label className="field-label">Email <span className="muted">(optional, if you'd like a reply)</span></label>
       <input
         type="email"
         className="feedback-email"
