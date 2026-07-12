@@ -44,7 +44,7 @@ export default function App() {
   const notif = useNotifications(watch.items, wl.prices);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [priceTarget, setPriceTarget] = useState(null);
-  const [navOpen, setNavOpen] = useState(() => localStorage.getItem("steamAssistant.navOpen") !== "0");
+  const [navOpen, setNavOpen] = useState(() => localStorage.getItem("steamAssistant.navOpen") === "1");
   const [modal, setModal] = useState(null); // "feedback" | "support"
 
   // Shared search state for adding accounts (Welcome card + TopBar).
