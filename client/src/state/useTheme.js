@@ -18,7 +18,11 @@ function shade(hex, factor) {
 // Manages the color theme (dark / midnight / light) and the accent color, applied
 // via CSS custom properties on <html> and persisted to localStorage.
 export function useTheme() {
-  const [mode, setMode] = useState(() => localStorage.getItem(LS_MODE) || "dark");
+  const [mode, setMode] = useState(() => {
+    const saved = localStorage.getItem(LS_MODE);
+    if (saved === "midnight") { localStorage.setItem(LS_MODE, "dark"); return "dark"; }
+    return saved || "dark";
+  });
   const [accent, setAccent] = useState(() => localStorage.getItem(LS_ACCENT) || DEFAULT_ACCENT);
 
   useEffect(() => {

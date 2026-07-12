@@ -33,7 +33,6 @@ export default function Sidebar({
 }) {
   const THEMES = [
     { id: "dark", label: "Dark" },
-    { id: "midnight", label: "Midnight" },
     { id: "light", label: "Light" },
   ];
   const busyKeys = Object.keys(loading);
