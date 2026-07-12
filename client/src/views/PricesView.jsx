@@ -11,11 +11,11 @@ const money = (cents, currency = "USD") =>
 // "Should I buy now?" verdict from current price vs all-time low.
 function dealVerdict(cur, atl) {
   if (cur == null || atl == null) return null;
-  if (cur <= atl) return { label: "Great buy. At its all-time low.", cls: "good" };
+  if (cur <= atl) return { label: "At all-time low", cls: "good" };
   const pct = ((cur - atl) / atl) * 100;
-  if (pct <= 15) return { label: `Good buy. ${Math.round(pct)}% above its low.`, cls: "good" };
-  if (pct <= 40) return { label: `Okay. ${Math.round(pct)}% above its low.`, cls: "ok" };
-  return { label: `Wait. ${Math.round(pct)}% above its low.`, cls: "bad" };
+  if (pct <= 15) return { label: `${Math.round(pct)}% above low`, cls: "good" };
+  if (pct <= 40) return { label: `${Math.round(pct)}% above low`, cls: "ok" };
+  return { label: `${Math.round(pct)}% above low`, cls: "bad" };
 }
 
 export default function PricesView({ country = "US", currency = "USD", library = [], steamid, watch, watchPrices = {}, target, alertsEnabled, onToggleAlerts }) {
@@ -202,14 +202,13 @@ export default function PricesView({ country = "US", currency = "USD", library =
           </div>
 
           <div className="stat-grid" style={{ marginTop: 4 }}>
-            <StatCard label="MSRP" value={money(report.msrp?.cents, repCurrency)} sub="regular list price" />
-            <StatCard label="All-time low" value={money(atl, repCurrency)} sub="lowest price ever recorded" accent="var(--good)" />
+            <StatCard label="MSRP" value={money(report.msrp?.cents, repCurrency)} />
+            <StatCard label="All-time low" value={money(atl, repCurrency)} accent="var(--good)" />
             <StatCard label="Low (past year)" value={money(report.lows?.y1?.cents, repCurrency)} />
             <StatCard label="Low (past 3 months)" value={money(report.lows?.m3?.cents, repCurrency)} />
             <StatCard
-              label="Current vs all-time low"
+              label="vs all-time low"
               value={atNow != null && atl != null ? (atNow <= atl ? "Best ever" : `+${money(atNow - atl, repCurrency)}`) : "–"}
-              sub={atNow != null && atl != null && atNow > atl ? "above the all-time low" : "you won't beat this"}
               accent={atAllTimeLow ? "var(--good)" : undefined}
             />
           </div>

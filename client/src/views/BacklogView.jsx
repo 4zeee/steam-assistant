@@ -95,14 +95,13 @@ export default function BacklogView({ account }) {
 
       <div className="stat-grid">
         <StatCard
-          label="Time to clear your backlog"
+          label="Time to clear"
           value={toBeat.count ? `≈ ${toBeat.hours.toLocaleString()} h` : "–"}
           sub={
             toBeat.count
-              ? `across ${toBeat.count} unfinished game${toBeat.count !== 1 ? "s" : ""} you've estimated`
-              : "add hours-to-beat estimates below to build this total"
+              ? `across ${toBeat.count} unfinished game${toBeat.count !== 1 ? "s" : ""}`
+              : "add hours-to-beat estimates below"
           }
-          hint="Sum of your hours-to-beat estimates for games still counted as unplayed, backlog, or in progress."
           accent="var(--accent)"
         />
         <StatCard label="Completed" value={counts.completed || 0} sub="100% or marked done" accent="var(--good)" />
@@ -149,8 +148,8 @@ export default function BacklogView({ account }) {
             <th>Game</th>
             <th className={`num sortable${sort.key === "playtime" ? " sorted" : ""}`} onClick={() => cycleSort("playtime")}>Playtime{sortArrow("playtime")}</th>
             <th className={`sortable${sort.key === "completion" ? " sorted" : ""}`} onClick={() => cycleSort("completion")}>Completion{sortArrow("completion")}</th>
-            <th className="num" title="Your estimate of hours to finish this game">Hrs to beat</th>
-            <th title="Status we guessed from playtime and achievements">Detected</th>
+            <th className="num" title="Hours to finish">Hrs to beat</th>
+            <th title="Auto-detected status">Detected</th>
             <th className={`sortable${sort.key === "status" ? " sorted" : ""}`} onClick={() => cycleSort("status")}>Your status{sortArrow("status")}</th>
           </tr>
         </thead>

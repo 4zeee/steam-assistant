@@ -56,7 +56,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
               <button onClick={() => onRemoveMember(m.steamid)} title="Remove from family"><Icon name="x" size={13} /></button>
             </div>
           ))}
-          {members.length === 0 && <span className="muted">No members yet. Add loaded accounts to build a family.</span>}
+          {members.length === 0 && <span className="muted">No members yet.</span>}
         </div>
         {nonMembers.length > 0 && (
           <div className="toolbar" style={{ margin: "10px 0 0" }}>
@@ -78,21 +78,21 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
 
       {members.length === 0 ? (
         <div className="empty-panel" style={{ marginTop: 20 }}>
-          <p>Build your family to see merged libraries, what you can play together, and more.</p>
+          <p>Add members to see merged libraries and co-op games.</p>
           <p className="muted">
             {list.length === 0
-              ? "Load some accounts from the sidebar first."
-              : "Pick accounts above and add them as members."}
+              ? "Load accounts from the sidebar first."
+              : "Pick accounts above and add them."}
           </p>
         </div>
       ) : (
         <>
           <div className="stat-grid">
-            <StatCard label="Unique games in family" value={fullStats.uniqueGames} sub="playable across the family" accent="var(--accent)" />
-            <StatCard label="Shared / duplicate titles" value={fullStats.sharedTitles} sub={`${fullStats.duplicateGames} redundant copies`} />
-            <StatCard label="Combined value" value={fmt(fullStats.combinedValueCents)} sub="unique titles, current prices" accent="var(--good)" />
-            <StatCard label="Common games value" value={fmt(fullStats.commonValueCents)} sub={`${fullStats.sharedTitles} titles owned by 2+ members`} />
-            <StatCard label="Combined playtime" value={`${fullStats.combinedHours.toLocaleString()} h`} sub="all members" />
+            <StatCard label="Unique games in family" value={fullStats.uniqueGames} accent="var(--accent)" />
+            <StatCard label="Shared titles" value={fullStats.sharedTitles} sub={`${fullStats.duplicateGames} duplicate copies`} />
+            <StatCard label="Combined value" value={fmt(fullStats.combinedValueCents)} accent="var(--good)" />
+            <StatCard label="Common value" value={fmt(fullStats.commonValueCents)} sub={`${fullStats.sharedTitles} titles owned by 2+`} />
+            <StatCard label="Combined playtime" value={`${fullStats.combinedHours.toLocaleString()} h`} />
           </div>
 
           {members.length >= 2 && (

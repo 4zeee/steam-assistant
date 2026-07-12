@@ -79,13 +79,13 @@ export default function InsightsView({ account, currency = "USD" }) {
                   <Icon name="bookmark" size={14} /> {backlog[gem.appid]?.status === "backlog" ? "In backlog" : "Add to backlog"}
                 </button>
                 <button className="ghost-btn" onClick={() => setPick((p) => p + 1)}>
-                  <Icon name="compass" size={14} /> Another suggestion
+                  <Icon name="compass" size={14} /> Next
                 </button>
               </div>
             </div>
           </div>
         ) : (
-          <div className="empty-panel">No unplayed rated games. You've started everything worth playing!</div>
+          <div className="empty-panel">No unplayed rated games.</div>
         )}
 
         {recs.almostThere.length > 0 && (
@@ -153,7 +153,7 @@ export default function InsightsView({ account, currency = "USD" }) {
             <span className="mini-val muted">{g.achievementsAchieved}/{g.achievementsTotal}</span>
           </div>
         ))}
-        {ach.closest.length === 0 && <div className="muted">No in-progress achievement games.</div>}
+        {ach.closest.length === 0 && <div className="muted">None.</div>}
       </div>
 
       <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -166,9 +166,9 @@ export default function InsightsView({ account, currency = "USD" }) {
       </h2>
       {rarestErr && <div className="empty-panel">{rarestErr}</div>}
       {rarest == null && !rarestLoading && !rarestErr && (
-        <div className="empty-panel muted">By global unlock rate. Click “Show” to scan your played games (first scan takes a few seconds).</div>
+        <div className="empty-panel muted">By global unlock rate. Click “Show” to scan your played games.</div>
       )}
-      {rarestLoading && <div className="empty-panel">Scanning your games for their rarest unlocks…</div>}
+      {rarestLoading && <div className="empty-panel">Scanning…</div>}
       {rarest && rarest.length > 0 && (
         <div className="rarest-grid">
           {rarest.map((r, i) => (
@@ -183,7 +183,7 @@ export default function InsightsView({ account, currency = "USD" }) {
           ))}
         </div>
       )}
-      {rarest && rarest.length === 0 && <div className="empty-panel muted">No global-rate data found for your unlocked achievements.</div>}
+      {rarest && rarest.length === 0 && <div className="empty-panel muted">No data found for unlocked achievements.</div>}
     </div>
   );
 }

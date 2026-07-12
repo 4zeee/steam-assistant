@@ -21,35 +21,31 @@ export default function ValueView({ account, currency = "USD" }) {
           label="Total library value"
           value={fmt(s.totalValueCents)}
           sub={`${s.pricedCount} priced · ${s.freeCount} free`}
-          hint="Sum of the current store price of every owned game that has one."
           accent="var(--accent)"
         />
         <StatCard
-          label="Value at all-time lows"
+          label="At all-time lows"
           value={fmt(s.totalLowValueCents)}
-          sub={`if every game were bought at its record-low price (${s.lowPricedCount} games)`}
-          hint="Sum of each game's lowest price ever recorded on IsThereAnyDeal, in your region."
+          sub={`${s.lowPricedCount} games with price history`}
           accent="var(--teal)"
         />
         <StatCard
           label="Potential savings"
           value={fmt(s.savingsCents)}
-          sub="current value − all-time-low value"
-          hint="How much less the library would have cost if each game were bought at its all-time low."
+          sub="current − all-time-low value"
           accent="var(--good)"
         />
         <StatCard label="Total time played" value={`${s.totalHours.toLocaleString()} h`} sub={`${s.playedCount} of ${s.totalGames} games opened`} />
         <StatCard
-          label="Average cost per hour"
+          label="Cost per hour"
           value={cph}
-          sub="total value ÷ total hours. Lower is better."
-          hint="Library value divided by total hours played."
+          sub="total value ÷ total hours"
           accent="var(--good)"
         />
         <StatCard
-          label="Games never opened"
+          label="Never opened"
           value={s.neverPlayedCount}
-          sub={`about ${fmt(s.unplayedValueCents)} not yet used`}
+          sub={`${fmt(s.unplayedValueCents)} unplayed`}
           accent="var(--bad)"
         />
       </div>

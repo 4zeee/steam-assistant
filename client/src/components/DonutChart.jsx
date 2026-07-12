@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 
-// Part-to-whole donut. Segments: [{ key, label, value, color }]. Hovering a slice
-// (or legend row) highlights it and shows its detail in the center; otherwise the
-// center shows the total. Legend keeps identity off color-alone.
+// Donut chart with hover highlight and legend. Segments: [{ key, label, value, color }].
 export default function DonutChart({ segments, total, unit = "games", size = 190, thickness = 26 }) {
   const [active, setActive] = useState(null);
   const shown = segments.filter((s) => s.value > 0);

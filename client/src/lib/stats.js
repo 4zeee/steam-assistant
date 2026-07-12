@@ -1,5 +1,3 @@
-// Pure helpers for value stats, family-sharing math, and backlog auto-status.
-
 export const money = (cents, currency = "USD") =>
   cents == null
     ? "–"
@@ -7,7 +5,6 @@ export const money = (cents, currency = "USD") =>
 
 export const hours = (h) => (h > 0 ? `${h.toLocaleString()} h` : "–");
 
-// ---- Backlog status ----
 export const STATUS_META = {
   unplayed: { label: "Unplayed", color: "#8f98a0" },
   backlog: { label: "Backlog", color: "#c77dff" },
@@ -19,13 +16,7 @@ export const STATUS_META = {
 
 const TWO_HOURS_MIN = 120;
 
-// Suggested status from playtime + recency. `recentSet` is the set of appids the
-// player has most-recently played (the "recent 5").
-//   100% achievements      -> completed
-//   never played (0 min)   -> unplayed  (kept separate from abandoned)
-//   >= 2 h                  -> in progress
-//   < 2 h & recently played -> in progress
-//   < 2 h & not recent      -> abandoned
+// Suggested status from playtime + recency.
 export function autoStatus(game, recentSet) {
   if (game.completion != null && game.completion >= 100) return "completed";
   const mins = game.playtimeForever || 0;
@@ -35,13 +26,11 @@ export function autoStatus(game, recentSet) {
   return "abandoned";
 }
 
-// Effective status: manual override wins, otherwise the auto guess.
 export function effectiveStatus(game, backlog, recentSet) {
   return backlog?.[game.appid]?.status || autoStatus(game, recentSet);
 }
 
-// The appids of the player's most-recently-played games (default top 5), by
-// Steam's last-played timestamp, falling back to recent 2-week playtime.
+// Appids of the player's most-recently-played games.
 export function recentlyPlayedSet(games, n = 5) {
   const byLast = games
     .filter((g) => (g.lastPlayed || 0) > 0)
@@ -52,7 +41,6 @@ export function recentlyPlayedSet(games, n = 5) {
   return new Set(source.slice(0, n).map((g) => g.appid));
 }
 
-// ---- Account value stats ----
 export function valueStats(games) {
   const priced = games.filter((g) => g.priceCents != null);
   const totalValueCents = priced.reduce((s, g) => s + g.priceCents, 0);
@@ -66,12 +54,9 @@ export function valueStats(games) {
     ? withCompletion.reduce((s, g) => s + g.completion, 0) / withCompletion.length
     : null;
 
-  // $/hour across the whole account
   const costPerHour = totalHours > 0 ? totalValueCents / 100 / totalHours : null;
 
-  // Per-game value: paid games with playtime, cost ÷ hours (lower = better value).
-  // Games under an hour are treated as a full hour so a 6-minute launch doesn't
-  // produce a wildly inflated $/hr — the floor is 1 hour.
+  // $/hour per game (lower = better). Floor at 1 hour.
   const valued = played
     .filter((g) => g.priceCents > 0 && g.playtimeHours > 0)
     .map((g) => ({
@@ -83,7 +68,6 @@ export function valueStats(games) {
   const bestValues = [...valued].sort((a, b) => a.dollarsPerHour - b.dollarsPerHour).slice(0, N);
   const worstValues = [...valued].sort((a, b) => b.dollarsPerHour - a.dollarsPerHour).slice(0, N);
 
-  // Money "sitting idle": priced games never launched.
   const unplayedValueCents = neverPlayed
     .filter((g) => g.priceCents != null)
     .reduce((s, g) => s + g.priceCents, 0);
@@ -97,7 +81,6 @@ export function valueStats(games) {
     .sort((a, b) => (b.playtimeForever || 0) - (a.playtimeForever || 0))
     .slice(0, N);
 
-  // Value at the all-time-low price of each game, and what you'd have saved.
   const lowPriced = games.filter((g) => g.lowestPriceCents != null);
   const totalLowValueCents = lowPriced.reduce((s, g) => s + g.lowestPriceCents, 0);
   const savingsCents = games
@@ -126,15 +109,12 @@ export function valueStats(games) {
   };
 }
 
-// ---- Family sharing ----
-// accounts: [{ steamid, profile, games }]
 export function familyStats(accounts) {
-  const union = new Map(); // appid -> { game, owners:Set }
+  const union = new Map();
   for (const acc of accounts) {
     for (const g of acc.games) {
       const entry = union.get(g.appid) || { game: g, owners: new Set() };
       entry.owners.add(acc.steamid);
-      // Prefer a record that has price/details filled in.
       if (g.priceCents != null) entry.game = g;
       union.set(g.appid, entry);
     }
@@ -182,9 +162,8 @@ export function familyStats(accounts) {
   };
 }
 
-// ---- Analytics ----
 export function genreStats(games) {
-  const byGenre = new Map(); // genre -> { count, minutes }
+  const byGenre = new Map();
   for (const g of games) {
     for (const genre of g.genres || []) {
       const e = byGenre.get(genre) || { genre, count: 0, minutes: 0 };
@@ -216,8 +195,7 @@ export function completionBuckets(games) {
   return defs.map((d) => ({ label: d.label, count: withAch.filter((g) => d.test(g.completion)).length }));
 }
 
-// ---- What to play next ----
-export const ratingOf = (g) => g.reviewPercent ?? null;
+const ratingOf = (g) => g.reviewPercent ?? null;
 
 export function recommendations(games) {
   const unplayed = games.filter((g) => (g.playtimeForever || 0) === 0);
@@ -232,7 +210,6 @@ export function recommendations(games) {
   return { unplayedCount: unplayed.length, gems, almostThere };
 }
 
-// ---- Achievement showcase ----
 export function achievementStats(games) {
   const withAch = games.filter((g) => g.achievementsTotal > 0);
   const perfect = withAch.filter((g) => g.completion >= 100);
@@ -253,7 +230,6 @@ export function achievementStats(games) {
   };
 }
 
-// ---- Compare two accounts ----
 export function compareAccounts(a, b) {
   const aIds = new Set(a.games.map((g) => g.appid));
   const bIds = new Set(b.games.map((g) => g.appid));
@@ -270,12 +246,10 @@ export function compareAccounts(a, b) {
     bHours: hoursOf(b),
     aValueCents: valueOf(a),
     bValueCents: valueOf(b),
-    // Most-played common games where the two players differ most.
     commonSorted: [...common].sort((x, y) => (y.playtimeForever || 0) - (x.playtimeForever || 0)).slice(0, 10),
   };
 }
 
-// How many NEW titles a candidate account would add to an existing family union.
 export function newGamesIfAdded(candidateGames, familyUnionAppIds) {
   const fresh = candidateGames.filter((g) => !familyUnionAppIds.has(g.appid));
   const freshValueCents = fresh.reduce(

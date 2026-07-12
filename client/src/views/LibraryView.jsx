@@ -95,7 +95,7 @@ export default function LibraryView({ account }) {
       <div className="toolbar">
         <input
           className="filter"
-          placeholder="Filter by name, publisher, or genre…"
+          placeholder="Filter by name, publisher, or genre"
           value={rawQuery}
           onChange={(e) => handleQuery(e.target.value)}
         />

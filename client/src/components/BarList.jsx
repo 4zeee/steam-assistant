@@ -1,7 +1,6 @@
 import React from "react";
 
-// Horizontal magnitude bars — single accent hue, sorted by the caller, with a
-// direct value label on each row. (Magnitude, not identity, so no categorical palette.)
+// Horizontal bars, sorted by the caller.
 export default function BarList({ rows, format = (v) => v, accent = "var(--accent)" }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (

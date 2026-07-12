@@ -1,7 +1,5 @@
 import React from "react";
 
-// Column definitions: how to read the value, how to render it, and whether
-// higher values sort "better" (affects the default direction on first click).
 export const COLUMNS = [
   {
     key: "name",
@@ -35,7 +33,6 @@ export const COLUMNS = [
     key: "rating",
     label: "Rating",
     type: "number",
-    // Steam review score (% positive) for every game.
     get: (g) => g.reviewPercent,
     render: (g) => <RatingBadge g={g} />,
   },
@@ -78,8 +75,6 @@ function metaClass(score) {
   return "bad";
 }
 
-// Steam review score (% positive), colored by threshold, with the label +
-// review count in the tooltip.
 function RatingBadge({ g }) {
   if (g.reviewPercent == null) return <span className="muted">–</span>;
   return (

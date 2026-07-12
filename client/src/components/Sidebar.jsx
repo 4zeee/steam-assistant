@@ -4,10 +4,10 @@ import { REGIONS } from "../lib/regions.js";
 
 const NAV = [
   { id: "library", label: "Library", icon: "library" },
-  { id: "value", label: "Account Value", icon: "wallet" },
+  { id: "value", label: "Value", icon: "wallet" },
   { id: "insights", label: "Insights", icon: "compass" },
-  { id: "prices", label: "Price Tracker", icon: "chart" },
-  { id: "family", label: "Family Sharing", icon: "users" },
+  { id: "prices", label: "Prices", icon: "chart" },
+  { id: "family", label: "Family", icon: "users" },
   { id: "backlog", label: "Backlog", icon: "check" },
 ];
 
@@ -47,7 +47,6 @@ export default function Sidebar({
         </span>
         <div>
           <div className="brand-title">Ludus</div>
-          <div className="brand-sub">Steam Library Companion</div>
         </div>
       </div>
 
@@ -152,13 +151,12 @@ export default function Sidebar({
           ))}
         </div>
         <label className="accent-row">
-          <span>Accent color</span>
+          <span>Accent</span>
           <input
             type="color"
             className="accent-input"
             value={accent}
             onChange={(e) => onAccent(e.target.value)}
-            title="Pick the accent / icon color"
           />
         </label>
       </div>

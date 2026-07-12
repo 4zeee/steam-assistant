@@ -47,7 +47,6 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [modal, setModal] = useState(null); // "feedback" | "support"
 
-  // Shared search state for adding accounts (Welcome card + TopBar).
   const [searchQuery, setSearchQuery] = useState("");
   const searchBusy = Object.keys(acc.loading || {}).length > 0;
   const hasAccounts = acc.list.length > 0;
@@ -58,12 +57,10 @@ export default function App() {
     setSearchQuery("");
   }
 
-  // Open sidebar when the first account loads.
   useEffect(() => {
     if (hasAccounts && !prevHasAccounts.current) setNavOpen(true);
   }, [hasAccounts]);
 
-  // When the first account is added, keep the ref true so we can animate.
   useEffect(() => { prevHasAccounts.current = hasAccounts; }, [hasAccounts]);
 
   useEffect(() => localStorage.setItem("steamAssistant.navOpen", navOpen ? "1" : "0"), [navOpen]);
@@ -87,8 +84,6 @@ export default function App() {
   }, []);
 
   const bg = acc.active?.profile;
-  // The profile backdrop is a dark photo — skip it in light mode so dark text on
-  // transparent areas stays readable.
   const showBackdrop = theme.mode !== "light";
   const bgWebm = showBackdrop ? safeUrl(bg?.appBackgroundVideoWebm) : null;
   const bgMp4 = showBackdrop ? safeUrl(bg?.appBackgroundVideoMp4) : null;
@@ -316,8 +311,7 @@ function Welcome({ loading, progress, searchQuery, onSearchChange, onAddAccount,
         </span>
         <h1>Ludus</h1>
         <p>
-          A companion for your Steam library. Sort, value, and track prices on
-          your games, share family libraries, and manage your backlog.
+          Steam library stats, value, price history, backlog, and family sharing.
         </p>
         {loading ? (
           <div className="welcome-loading">
@@ -345,7 +339,7 @@ function Welcome({ loading, progress, searchQuery, onSearchChange, onAddAccount,
               />
             </div>
             <button type="submit" className="welcome-search-btn" disabled={searchBusy || !searchQuery.trim()}>
-              {searchBusy ? "Loading…" : "Get started"}
+              {searchBusy ? "Loading…" : "Add account"}
             </button>
             <p className="muted small" style={{ marginTop: 12 }}>
               The target profile's <strong>game details</strong> must be set to Public in Steam privacy settings.
