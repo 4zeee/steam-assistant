@@ -102,6 +102,7 @@ export default function App() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
+      {navOpen && <div className="sidebar-backdrop" onClick={() => setNavOpen(false)} />}
       <div className={`layout ${navOpen ? "" : "nav-collapsed"}`}>
       {bgVideo ? (
         <>
@@ -122,7 +123,7 @@ export default function App() {
       ) : null}
       <Sidebar
         view={view}
-        onView={setView}
+        onView={(v) => { setView(v); setNavOpen(false); }}
         list={acc.list}
         activeId={acc.activeId}
         onActive={acc.setActiveId}

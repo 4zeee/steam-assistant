@@ -777,3 +777,72 @@ table.library {
 .donut-legend-label { font-size: 13px; color: var(--ink); }
 .donut-legend-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .donut-legend-pct { font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+
+/* ---------- Table scroll wrapper ---------- */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Sidebar backdrop (mobile drawer) ---------- */
+.sidebar-backdrop { display: none; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 768px) {
+  /* Sidebar becomes overlay drawer */
+  .sidebar {
+    position: fixed; top: var(--topbar-h); left: 0; bottom: 0; z-index: 100;
+    width: 260px; flex: none;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+    transition: transform 0.25s ease;
+  }
+  .layout.nav-collapsed .sidebar {
+    width: 260px;
+    padding: 18px 14px;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    transform: translateX(-100%);
+  }
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 90;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  /* Main content */
+  .main { padding: 16px 14px 40px; }
+
+  /* Topbar — hide text, keep icons */
+  .topbar-link { display: none; }
+  .topbar-support { font-size: 0; padding: 8px; gap: 0; }
+  .topbar-support .icon { font-size: initial; }
+  .topbar-search-wrap.topbar-search-visible { max-width: 200px; }
+
+  /* Hero */
+  .hero-content { flex-wrap: wrap; padding: 20px; gap: 16px; }
+  .hero-name { font-size: 20px; }
+  .hero-level { min-width: 28px; height: 28px; font-size: 12px; border-width: 1.5px; }
+  .hero-avatar-wrap { width: 72px; height: 72px; }
+  .hero-avatar { width: 60px; height: 60px; top: 6px; left: 6px; }
+  .hero-frame { width: 72px; height: 72px; }
+  .hero-link { margin-left: 0; align-self: auto; }
+
+  /* Filters */
+  .filter { min-width: 0; width: 100%; }
+  .toolbar { gap: 8px; }
+
+  /* Completion bar */
+  .completion { min-width: 0; gap: 6px; }
+  .completion .bar { width: 50px; }
+
+  /* Backlog status cell */
+  .status-select-wrap { min-width: 0; flex: 1; }
+  .status-cell { flex-wrap: wrap; gap: 6px; }
+
+  /* Insights mini-row */
+  .mini-row { grid-template-columns: 1fr auto; }
+  .mini-val:first-of-type { display: none; }
+
+  /* View head */
+  .view-head { flex-direction: column; gap: 8px; }
+
+  /* Welcome card */
+  .welcome-card { padding: 28px 20px; }
+  .welcome-card h1 { font-size: 22px; }
+}

@@ -218,6 +218,7 @@ export default function PricesView({ country = "US", currency = "USD", library =
           <PriceChart history={report.history} currency={repCurrency} />
 
           <h2 className="section-title">Current prices across stores</h2>
+          <div className="table-scroll">
           <table className="library compact">
             <thead>
               <tr>
@@ -242,6 +243,7 @@ export default function PricesView({ country = "US", currency = "USD", library =
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -340,6 +342,7 @@ function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importM
           {canImport && <>, or sync the Steam wishlist</>}.
         </div>
       ) : (
+      <div className="table-scroll">
       <table className="library compact">
         <thead>
           <tr>
@@ -415,6 +418,7 @@ function Watchlist({ watch, rows, currency, onOpen, onImport, importing, importM
           })}
         </tbody>
       </table>
+      </div>
       )}
     </>
   );

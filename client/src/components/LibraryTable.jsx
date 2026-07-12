@@ -94,6 +94,7 @@ function RatingBadge({ g }) {
 
 export default function LibraryTable({ games, sortKey, sortDir, onSort }) {
   return (
+    <div className="table-scroll">
     <table className="library">
       <thead>
         <tr>
@@ -123,5 +124,6 @@ export default function LibraryTable({ games, sortKey, sortDir, onSort }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

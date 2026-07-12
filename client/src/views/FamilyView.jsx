@@ -126,6 +126,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
           )}
 
           <h2 className="section-title">Contribution by member</h2>
+          <div className="table-scroll">
           <table className="library compact">
             <thead>
               <tr><th>Member</th><th className="num">Owned</th><th className="num">Unique to them</th><th className="num">Unique value</th><th className="num">Share</th></tr>
@@ -142,6 +143,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
               ))}
             </tbody>
           </table>
+          </div>
 
           {members.length >= 2 && A && B && (
             <>

@@ -142,6 +142,7 @@ export default function BacklogView({ account }) {
         <span className="muted">{rows.length} games</span>
       </div>
 
+      <div className="table-scroll">
       <table className="library">
         <thead>
           <tr>
@@ -239,6 +240,7 @@ export default function BacklogView({ account }) {
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
