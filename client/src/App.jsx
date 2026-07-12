@@ -107,7 +107,7 @@ export default function App() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
-      {navOpen && <div className="sidebar-backdrop" onClick={() => setNavOpen(false)} />}
+      {navOpen && hasAccounts && <div className="sidebar-backdrop" />}
       <div className={`layout ${navOpen ? "" : "nav-collapsed"}`}>
       {bgVideo ? (
         <>
