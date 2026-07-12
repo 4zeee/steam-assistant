@@ -807,6 +807,7 @@ table.library {
 
   /* Main content */
   .main { padding: 16px 14px 40px; }
+  .layout { z-index: 100; }
 
   /* Topbar — hide text, keep icons */
   .topbar-link { display: none; }
