@@ -128,7 +128,7 @@ export default function App() {
       ) : null}
       <Sidebar
         view={view}
-        onView={(v) => { setView(v); setNavOpen(false); }}
+        onView={setView}
         list={acc.list}
         activeId={acc.activeId}
         onActive={acc.setActiveId}
