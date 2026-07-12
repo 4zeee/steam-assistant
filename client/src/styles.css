@@ -482,10 +482,34 @@ table.library {
 .welcome-card {
   max-width: 540px; text-align: center; background: var(--s1);
   border: 1px solid var(--line); border-radius: 16px; padding: 44px; box-shadow: var(--shadow); line-height: 1.6;
+  overflow: hidden; position: relative;
 }
 .welcome-logo {
   display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 16px;
   margin-bottom: 18px;
+  animation: logo-enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes logo-enter {
+  0% {
+    transform: scale(6);
+    opacity: 0.6;
+    margin-bottom: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    margin-bottom: 18px;
+  }
+}
+.welcome-card > h1,
+.welcome-card > p,
+.welcome-card > form,
+.welcome-card > .welcome-loading {
+  animation: welcome-fade-in 0.5s ease 0.7s both;
+}
+@keyframes welcome-fade-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .welcome-card h1 { margin: 0 0 12px; font-size: 26px; }
 .welcome-card code { background: var(--s3); padding: 2px 6px; border-radius: 5px; }
