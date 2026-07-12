@@ -58,6 +58,11 @@ export default function App() {
     setSearchQuery("");
   }
 
+  // Open sidebar when the first account loads.
+  useEffect(() => {
+    if (hasAccounts && !prevHasAccounts.current) setNavOpen(true);
+  }, [hasAccounts]);
+
   // When the first account is added, keep the ref true so we can animate.
   useEffect(() => { prevHasAccounts.current = hasAccounts; }, [hasAccounts]);
 
