@@ -45,7 +45,7 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [priceTarget, setPriceTarget] = useState(null);
   const [navOpen, setNavOpen] = useState(false);
-  const [modal, setModal] = useState(null); // "feedback" | "support"
+  const [modal, setModal] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const searchBusy = Object.keys(acc.loading || {}).length > 0;
@@ -95,7 +95,6 @@ export default function App() {
       <TopBar
         onToggleSidebar={() => setNavOpen((o) => !o)}
         onFeedback={() => setModal("feedback")}
-        onSupport={() => setModal("support")}
         onAddAccount={handleAddAccount}
         loading={acc.loading}
         showSearch={hasAccounts}
@@ -204,11 +203,6 @@ export default function App() {
       {modal === "feedback" && (
         <Modal title="Send feedback" onClose={() => setModal(null)}>
           <FeedbackForm />
-        </Modal>
-      )}
-      {modal === "support" && (
-        <Modal title="Support Us" onClose={() => setModal(null)}>
-          <div className="modal-placeholder">Ways to support the project are coming soon.</div>
         </Modal>
       )}
     </div>

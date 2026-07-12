@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import Icon from "./Icon.jsx";
 import SettingsPanel from "./SettingsPanel.jsx";
 
-export default function TopBar({ onToggleSidebar, onFeedback, onSupport, onAddAccount, loading, showSearch, searchQuery, onSearchChange, themeMode, onThemeMode, accent, onAccent }) {
+export default function TopBar({ onToggleSidebar, onFeedback, onAddAccount, loading, showSearch, searchQuery, onSearchChange, themeMode, onThemeMode, accent, onAccent }) {
   const busy = Object.keys(loading || {}).length > 0;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -43,9 +43,6 @@ export default function TopBar({ onToggleSidebar, onFeedback, onSupport, onAddAc
       <div className="topbar-actions">
         <button className="topbar-link" onClick={onFeedback}>
           <Icon name="send" size={16} /> Feedback
-        </button>
-        <button className="topbar-support" onClick={onSupport}>
-          <Icon name="heart" size={15} /> Support Us
         </button>
         <div className="topbar-settings-wrap">
           <button
