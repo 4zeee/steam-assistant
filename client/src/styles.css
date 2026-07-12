@@ -370,7 +370,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .highlight-title .icon { color: var(--accent); }
 .highlight-subtitle { font-size: 11px; color: var(--ink-faint); margin-bottom: 12px; }
 .highlight-game { display: flex; gap: 12px; align-items: center; }
-.highlight-game img { width: 96px; height: 45px; object-fit: cover; border-radius: 3px; flex: none; }
+.highlight-game img { width: 96px; height: 45px; object-fit: cover; border-radius: 5px; flex: none; }
 .highlight-name { font-weight: 600; font-size: 13px; color: var(--ink); transition: color 0.2s ease; display: inline-block; }
 .highlight-name:hover { color: var(--accent); }
 .highlight-detail { font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
@@ -402,7 +402,7 @@ table.library {
 .library tbody tr:hover { background: var(--hover); }
 
 .game-cell { display: flex; align-items: center; gap: 11px; }
-.game-icon { width: 32px; height: 32px; border-radius: 3px; flex: none; }
+.game-icon { width: 32px; height: 32px; border-radius: 5px; flex: none; }
 .game-icon.placeholder { background: var(--s3); }
 .game-name { color: var(--ink); font-weight: 600; transition: color 0.2s ease; display: inline-block; }
 .game-name:hover { color: var(--accent); }
@@ -491,7 +491,7 @@ table.library {
 }
 .rain-set { display: flex; flex-direction: column; }
 .rain-thumb {
-  width: 100%; aspect-ratio: 460 / 215; border-radius: 3px; display: block; object-fit: cover;
+  width: 100%; aspect-ratio: 460 / 215; border-radius: 5px; display: block; object-fit: cover;
   margin-bottom: 32px;
 }
 @keyframes rain-fall {
@@ -574,8 +574,8 @@ table.library {
   transition: background 0.15s ease;
 }
 .search-result:hover { background: var(--hover); }
-.search-result img { width: 46px; height: 22px; object-fit: cover; border-radius: 4px; flex: none; }
-.sr-noimg { width: 46px; height: 22px; border-radius: 4px; background: var(--s3); flex: none; }
+.search-result img { width: 46px; height: 22px; object-fit: cover; border-radius: 5px; flex: none; }
+.sr-noimg { width: 46px; height: 22px; border-radius: 5px; background: var(--s3); flex: none; }
 .search-result span:nth-child(2) { flex: 1; }
 .sr-type { font-size: 11px; color: var(--ink-faint); text-transform: capitalize; }
 
@@ -595,7 +595,7 @@ table.library {
 
 .price-report { margin-top: 8px; }
 .pr-header { display: flex; align-items: flex-start; gap: 16px; background: var(--s1); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
-.pr-box { width: 120px; border-radius: 4px; flex: none; }
+.pr-box { width: 120px; border-radius: 5px; flex: none; }
 .pr-head-main { flex: 1; min-width: 0; }
 .pr-head-main h2 { margin: 0 0 8px; font-size: 20px; }
 .pr-price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -644,7 +644,7 @@ table.library {
 /* Rarest achievements */
 .rarest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .rarest-card { display: flex; align-items: center; gap: 10px; background: var(--s1); border: 1px solid var(--line); border-radius: 5px; padding: 10px; }
-.rarest-card img, .rarest-noimg { width: 40px; height: 40px; border-radius: 3px; flex: none; }
+.rarest-card img, .rarest-noimg { width: 40px; height: 40px; border-radius: 5px; flex: none; }
 .rarest-noimg { background: var(--s3); }
 .rarest-info { flex: 1; min-width: 0; }
 .rarest-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
