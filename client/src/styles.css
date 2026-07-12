@@ -478,7 +478,28 @@ table.library {
   padding: 34px; text-align: center; line-height: 1.6;
 }
 .empty-panel code { background: var(--s3); padding: 2px 6px; border-radius: 5px; font-size: 12px; }
-.welcome { display: flex; align-items: center; justify-content: center; min-height: 78vh; }
+.welcome { display: flex; align-items: center; justify-content: center; min-height: 78vh; position: relative; overflow: hidden; }
+
+/* Falling game titles background */
+.game-rain {
+  position: absolute; inset: 0; display: flex; gap: 0; pointer-events: none; z-index: 0; opacity: 0.1;
+}
+.rain-col {
+  flex: 1; display: flex; flex-direction: column;
+  padding: 0 14px;
+  animation: rain-fall linear infinite;
+  will-change: transform;
+}
+.rain-set { display: flex; flex-direction: column; }
+.rain-thumb {
+  width: 100%; aspect-ratio: 460 / 215; border-radius: 6px; display: block; object-fit: cover;
+  margin-bottom: 32px;
+}
+@keyframes rain-fall {
+  0% { transform: translateY(-50%); }
+  100% { transform: translateY(0%); }
+}
+
 .welcome-card {
   max-width: 540px; text-align: center; background: var(--s1);
   border: 1px solid var(--line); border-radius: 16px; padding: 44px; box-shadow: var(--shadow); line-height: 1.6;

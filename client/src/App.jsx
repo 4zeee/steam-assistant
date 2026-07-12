@@ -215,6 +215,83 @@ export default function App() {
   );
 }
 
+function GameRain() {
+  const GAMES = [
+    { name: "Counter-Strike 2", id: 730 },
+    { name: "Elden Ring", id: 1245620 },
+    { name: "Baldur's Gate 3", id: 1086940 },
+    { name: "Cyberpunk 2077", id: 1091500 },
+    { name: "The Witcher 3", id: 292030 },
+    { name: "Hades", id: 1145360 },
+    { name: "Stardew Valley", id: 413150 },
+    { name: "Terraria", id: 105600 },
+    { name: "Portal 2", id: 620 },
+    { name: "Left 4 Dead 2", id: 550 },
+    { name: "Dark Souls III", id: 374320 },
+    { name: "Sekiro", id: 814380 },
+    { name: "Red Dead 2", id: 1174180 },
+    { name: "GTA V", id: 271590 },
+    { name: "Hollow Knight", id: 367520 },
+    { name: "Celeste", id: 504230 },
+    { name: "RimWorld", id: 294100 },
+    { name: "Disco Elysium", id: 632470 },
+    { name: "Subnautica", id: 264710 },
+    { name: "Doom Eternal", id: 782330 },
+    { name: "Cuphead", id: 268910 },
+    { name: "Dead Cells", id: 588650 },
+    { name: "Slay the Spire", id: 646570 },
+    { name: "Civilization VI", id: 289070 },
+    { name: "Valheim", id: 892970 },
+    { name: "Factorio", id: 427520 },
+    { name: "Prey", id: 480490 },
+    { name: "Titanfall 2", id: 1237970 },
+    { name: "Persona 5 Royal", id: 1687950 },
+    { name: "Inscryption", id: 1092790 },
+    { name: "Neon White", id: 1533420 },
+    { name: "Hitman 3", id: 1659040 },
+  ];
+  const COLS = 4;
+  const columns = Array.from({ length: COLS }, (_, i) => {
+    const games = GAMES.filter((_, j) => j % COLS === i);
+    const doubled = [...games, ...games];
+    const durations = [20, 22, 18, 24];
+    return { id: i, games: doubled, dur: durations[i % durations.length], delay: -(i * 4) };
+  });
+
+  return (
+    <div className="game-rain" aria-hidden="true">
+      {columns.map((col) => (
+        <div
+          key={col.id}
+          className="rain-col"
+          style={{ animationDuration: `${col.dur}s`, animationDelay: `${col.delay}s` }}
+        >
+          <div className="rain-set">
+            {col.games.map((g, j) => (
+              <img
+                key={j}
+                className="rain-thumb"
+                src={`https://cdn.akamai.steamstatic.com/steam/apps/${g.id}/header.jpg`}
+                alt=""
+              />
+            ))}
+          </div>
+          <div className="rain-set">
+            {col.games.map((g, j) => (
+              <img
+                key={j}
+                className="rain-thumb"
+                src={`https://cdn.akamai.steamstatic.com/steam/apps/${g.id}/header.jpg`}
+                alt=""
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Welcome({ loading, progress, searchQuery, onSearchChange, onAddAccount, searchBusy }) {
   const active = Object.values(progress || {})[0];
 
@@ -227,6 +304,7 @@ function Welcome({ loading, progress, searchQuery, onSearchChange, onAddAccount,
 
   return (
     <div className="welcome">
+      <GameRain />
       <div className="welcome-card">
         <span className="welcome-logo">
           <img src="/logo.jpg" alt="Ludus" width="60" height="60" style={{ borderRadius: 14 }} />
