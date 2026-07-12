@@ -101,6 +101,10 @@ export default function App() {
         showSearch={hasAccounts}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        themeMode={theme.mode}
+        onThemeMode={theme.setMode}
+        accent={theme.accent}
+        onAccent={theme.setAccent}
       />
       {navOpen && hasAccounts && <div className="sidebar-backdrop" />}
       <div className={`layout ${navOpen ? "" : "nav-collapsed"}`}>
@@ -136,10 +140,6 @@ export default function App() {
         region={acc.region}
         onRegion={acc.changeRegion}
         watchAlerts={wl.alertCount}
-        themeMode={theme.mode}
-        onThemeMode={theme.setMode}
-        accent={theme.accent}
-        onAccent={theme.setAccent}
       />
 
       <main className="main">

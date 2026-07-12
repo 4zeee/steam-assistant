@@ -164,6 +164,14 @@ const PATHS = {
     <path d="M12 3l2.7 5.5 6 .9-4.3 4.2 1 6L12 17.2l-5.4 2.8 1-6L3.3 9.4l6-.9z" />
   ),
 
+  // Gear / settings cog — six teeth around a ring with a hollow center.
+  gear: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+    </>
+  ),
+
   // Bell — wider dome, rounded clapper, and a flick at the top.
   bell: (
     <>

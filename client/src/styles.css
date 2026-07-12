@@ -98,6 +98,26 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; }
   transition: filter 0.2s ease;
 }
 .topbar-support:hover { filter: brightness(1.08); }
+.topbar-settings-wrap { position: relative; margin-left: 4px; }
+.topbar-settings-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  background: transparent; border: 1px solid var(--line); border-radius: 8px;
+  color: var(--ink-dim); cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.topbar-settings-btn:hover { background: var(--hover); color: var(--ink); border-color: var(--line-strong); }
+.topbar-settings-btn.active { background: var(--s1); color: var(--accent); border-color: var(--accent-strong); }
+
+.settings-panel {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  background: var(--s0); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px; width: 220px; z-index: 500;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.15);
+}
+.settings-section { display: flex; flex-direction: column; gap: 10px; }
+.settings-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-dim); }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.settings-field-label { font-size: 12.5px; color: var(--ink-dim); }
 
 /* Topbar search — account input */
 .topbar-search-wrap {
@@ -271,8 +291,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; }
 .add-account input { flex: 1; min-width: 0; }
 .add-account button { padding: 0 12px; display: grid; place-items: center; }
 
-.theme-bar { padding: 10px 6px 4px; border-top: 1px solid var(--line); margin-top: 8px; }
-.theme-pills { display: flex; gap: 4px; margin-bottom: 8px; }
+.theme-pills { display: flex; gap: 4px; margin-bottom: 0; }
 .theme-pill {
   flex: 1; background: var(--s1); color: var(--ink-dim); border: 1px solid var(--line);
   font-size: 11.5px; font-weight: 600; padding: 6px 4px; border-radius: var(--radius-sm);
@@ -280,7 +299,6 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; }
 }
 .theme-pill:hover:not(.active) { color: var(--ink); border-color: var(--line-strong); }
 .theme-pill.active { background: rgba(102, 192, 244, 0.12); color: var(--accent); border-color: var(--accent-strong); }
-.accent-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-dim); padding: 0 4px; }
 .accent-input { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: none; cursor: pointer; }
 .accent-input::-webkit-color-swatch-wrapper { padding: 2px; }
 .accent-input::-webkit-color-swatch { border: none; border-radius: 4px; }

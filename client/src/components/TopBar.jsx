@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import Icon from "./Icon.jsx";
+import SettingsPanel from "./SettingsPanel.jsx";
 
-export default function TopBar({ onToggleSidebar, onFeedback, onSupport, onAddAccount, loading, showSearch, searchQuery, onSearchChange }) {
+export default function TopBar({ onToggleSidebar, onFeedback, onSupport, onAddAccount, loading, showSearch, searchQuery, onSearchChange, themeMode, onThemeMode, accent, onAccent }) {
   const busy = Object.keys(loading || {}).length > 0;
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
@@ -45,6 +47,24 @@ export default function TopBar({ onToggleSidebar, onFeedback, onSupport, onAddAc
         <button className="topbar-support" onClick={onSupport}>
           <Icon name="heart" size={15} /> Support Us
         </button>
+        <div className="topbar-settings-wrap">
+          <button
+            className={`topbar-settings-btn ${settingsOpen ? "active" : ""}`}
+            onClick={() => setSettingsOpen((o) => !o)}
+            title="Settings"
+          >
+            <Icon name="gear" size={18} />
+          </button>
+          {settingsOpen && (
+            <SettingsPanel
+              themeMode={themeMode}
+              onThemeMode={onThemeMode}
+              accent={accent}
+              onAccent={onAccent}
+              onClose={() => setSettingsOpen(false)}
+            />
+          )}
+        </div>
       </div>
     </header>
   );
