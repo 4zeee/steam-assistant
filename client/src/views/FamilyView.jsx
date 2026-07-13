@@ -10,7 +10,8 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
   const [cmpB, setCmpB] = useState("");
   const [addSel, setAddSel] = useState("");
   const [minCopies, setMinCopies] = useState(1);
-  const [libSort, setLibSort] = useState({ key: "copies", dir: "desc" });
+  const [libOpen, setLibOpen] = useState(false);
+  const [libSort, setLibSort] = useState({ key: "priceCents", dir: "desc" });
   const [libQuery, setLibQuery] = useState("");
   const fmt = (cents) => money(cents, currency);
 
@@ -209,9 +210,9 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
             </>
           )}
 
-          {nonMembers.length > 0 && (
+          <h2 className="section-title">"If we add this account…" simulator</h2>
+          {nonMembers.length > 0 ? (
             <>
-              <h2 className="section-title">"If we add this account…" simulator</h2>
               <div className="toolbar">
                 <select className="filter" value={candidateId} onChange={(e) => setCandidateId(e.target.value)}>
                   <option value="">Pick a loaded account outside the family</option>
@@ -221,16 +222,33 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
                 </select>
               </div>
               {candidate && added && (
-                <div className="stat-grid">
-                  <StatCard label={`New games ${candidate.profile?.name} adds`} value={added.count} sub={`of ${candidate.games.length} they own`} accent="var(--accent)" />
-                  <StatCard label="Added value" value={fmt(added.valueCents)} sub="new unique titles" accent="var(--good)" />
-                  <StatCard label="Family after adding" value={fullStats.uniqueGames + added.count} sub={`from ${fullStats.uniqueGames} unique now`} />
-                </div>
+                <>
+                  <div className="stat-grid">
+                    <StatCard label={`New games ${candidate.profile?.name} adds`} value={added.count} sub={`of ${candidate.games.length} they own`} accent="var(--accent)" />
+                    <StatCard label="Added value" value={fmt(added.valueCents)} sub="new unique titles" accent="var(--good)" />
+                    <StatCard label="Family after adding" value={fullStats.uniqueGames + added.count} sub={`from ${fullStats.uniqueGames} unique now`} />
+                  </div>
+                  {added.games.length > 0 && (
+                    <div className="game-grid" style={{ marginTop: 12 }}>
+                      {added.games.map((g) => (
+                        <a key={g.appid} className="game-capsule" href={g.storeUrl} target="_blank" rel="noreferrer">
+                          <img src={g.headerUrl || ""} alt="" loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/logo.jpg"; }} />
+                          <span>{g.name}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </>
+          ) : (
+            <p className="muted" style={{ fontSize: 13 }}>Load other accounts and add them to the family to use the simulator.</p>
           )}
 
-          <h2 className="section-title">Family library ({familyLib.length} games)</h2>
+          <h2 className="section-title collapsible" onClick={() => setLibOpen((v) => !v)} style={{ cursor: "pointer" }}>
+            <Icon name={libOpen ? "down" : "right"} size={16} />
+            Family library ({familyLib.length} games)
+          </h2>
           <div className="toolbar">
             <input
               className="filter"
@@ -250,7 +268,7 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
               </tr>
             </thead>
             <tbody>
-              {filteredLib.map((g) => (
+              {(libOpen ? filteredLib : filteredLib.slice(0, 10)).map((g) => (
                 <tr key={g.appid}>
                   <td>
                     <div className="game-cell">
@@ -266,6 +284,11 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
             </tbody>
           </table>
           </div>
+          {filteredLib.length > 10 && !libOpen && (
+            <button className="btn-ghost small" onClick={() => setLibOpen(true)} style={{ marginTop: 8 }}>
+              Show all {filteredLib.length} games
+            </button>
+          )}
         </>
       )}
     </div>
