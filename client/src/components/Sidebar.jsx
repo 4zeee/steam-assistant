@@ -3,8 +3,7 @@ import Icon from "./Icon.jsx";
 import { REGIONS } from "../lib/regions.js";
 
 const NAV = [
-  { id: "library", label: "Library", icon: "library" },
-  { id: "value", label: "Value", icon: "wallet" },
+  { id: "value", label: "Overview", icon: "overview" },
   { id: "insights", label: "Insights", icon: "compass" },
   { id: "prices", label: "Prices", icon: "chart" },
   { id: "family", label: "Family", icon: "users" },

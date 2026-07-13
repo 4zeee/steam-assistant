@@ -10,7 +10,6 @@ import CommandPalette from "./components/CommandPalette.jsx";
 import TopBar from "./components/TopBar.jsx";
 import Modal from "./components/Modal.jsx";
 import FeedbackForm from "./components/FeedbackForm.jsx";
-import LibraryView from "./views/LibraryView.jsx";
 import ValueView from "./views/ValueView.jsx";
 import InsightsView from "./views/InsightsView.jsx";
 import PricesView from "./views/PricesView.jsx";
@@ -26,7 +25,7 @@ const LS_FAMILY = "steamAssistant.family";
 
 export default function App() {
   const acc = useAccounts();
-  const [view, setView] = useState(() => localStorage.getItem(LS_VIEW) || "library");
+  const [view, setView] = useState(() => localStorage.getItem(LS_VIEW) || "value");
   const [familyIds, setFamilyIds] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(LS_FAMILY)) || [];
@@ -151,8 +150,6 @@ export default function App() {
             onAddAccount={handleAddAccount}
             searchBusy={searchBusy}
           />
-        ) : view === "library" ? (
-          <LibraryView account={acc.active} />
         ) : view === "value" ? (
           <ValueView account={acc.active} currency={currency} />
         ) : view === "insights" ? (
@@ -181,7 +178,7 @@ export default function App() {
           <BacklogView account={acc.active} />
         ) : null}
 
-        {hasAccounts && !acc.active && (view === "library" || view === "value" || view === "insights" || view === "backlog") && (
+        {hasAccounts && !acc.active && (view === "value" || view === "insights" || view === "backlog") && (
           <div className="empty-panel">
             <p>Select an account from the sidebar to see this view.</p>
           </div>

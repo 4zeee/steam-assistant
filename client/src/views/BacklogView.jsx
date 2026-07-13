@@ -16,6 +16,7 @@ const UNFINISHED = new Set(["unplayed", "backlog", "in_progress"]);
 export default function BacklogView({ account }) {
   const { backlog, statuses, patch } = useBacklog(account?.steamid);
   const [filter, setFilter] = useState("all");
+  const [ratingFilter, setRatingFilter] = useState("any");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: "playtime", dir: "desc" });
 
@@ -56,7 +57,20 @@ export default function BacklogView({ account }) {
     const q = query.trim().toLowerCase();
     const list = account.games
       .filter((g) => (q ? g.name.toLowerCase().includes(q) : true))
-      .filter((g) => (filter === "all" ? true : effectiveStatus(g, backlog, recentSet) === filter));
+      .filter((g) => (filter === "all" ? true : effectiveStatus(g, backlog, recentSet) === filter))
+      .filter((g) => {
+        if (ratingFilter === "any") return true;
+        const pct = g.reviewPercent;
+        if (pct == null) return false;
+        switch (ratingFilter) {
+          case "overwhelmingly": return pct >= 95;
+          case "very": return pct >= 80 && pct < 95;
+          case "mostly": return pct >= 70 && pct < 80;
+          case "mixed": return pct >= 40 && pct < 70;
+          case "negative": return pct < 40;
+          default: return true;
+        }
+      });
 
     const getVal = (g) => {
       const auto = autoStatus(g, recentSet);
@@ -75,7 +89,7 @@ export default function BacklogView({ account }) {
       if (typeof av === "string") return sort.dir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
       return sort.dir === "asc" ? av - bv : bv - av;
     });
-  }, [account?.games, backlog, filter, query, recentSet, sort]);
+  }, [account?.games, backlog, filter, ratingFilter, query, recentSet, sort]);
 
   if (!account) return null;
 
@@ -138,6 +152,18 @@ export default function BacklogView({ account }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <select
+          className="filter-select"
+          value={ratingFilter}
+          onChange={(e) => setRatingFilter(e.target.value)}
+        >
+          <option value="any">Any rating</option>
+          <option value="overwhelmingly">Overwhelmingly Positive (95%+)</option>
+          <option value="very">Very Positive (80–94%)</option>
+          <option value="mostly">Mostly Positive (70–79%)</option>
+          <option value="mixed">Mixed (40–69%)</option>
+          <option value="negative">Negative (&lt;40%)</option>
+        </select>
         <span className="muted">{rows.length} games</span>
       </div>
 

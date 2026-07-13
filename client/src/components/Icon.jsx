@@ -49,6 +49,16 @@ const PATHS = {
     </>
   ),
 
+  // Magnifying glass with a person silhouette inside — profile overview.
+  overview: (
+    <>
+      <circle cx="11" cy="10" r="8" />
+      <path d="M17 17l4 4" />
+      <circle cx="11" cy="7.5" r="2.4" />
+      <path d="M6.5 17c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" />
+    </>
+  ),
+
   // Magnifying glass with a wider handle and shorter stem.
   search: (
     <>
@@ -97,13 +107,12 @@ const PATHS = {
     </>
   ),
 
-  // Compass with a tilted needle (red/white half represented via fill).
+  // Bar chart — three bars of ascending height for analytics / insights.
   compass: (
     <>
-      <circle cx="12" cy="12" r="9.5" />
-      <polygon points="12,4.5 14,11 12,13.5 10,11" fill="currentColor" stroke="none" opacity="0.35" />
-      <polygon points="12,19.5 10,13 12,10.5 14,13" />
-      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <rect x="3" y="13" width="4" height="8" rx="1" />
+      <rect x="10" y="7" width="4" height="14" rx="1" />
+      <rect x="17" y="3" width="4" height="18" rx="1" />
     </>
   ),
 
