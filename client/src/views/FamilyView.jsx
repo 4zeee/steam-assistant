@@ -10,6 +10,8 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
   const [cmpB, setCmpB] = useState("");
   const [addSel, setAddSel] = useState("");
   const [minCopies, setMinCopies] = useState(1);
+  const [libSort, setLibSort] = useState({ key: "copies", dir: "desc" });
+  const [libQuery, setLibQuery] = useState("");
   const fmt = (cents) => money(cents, currency);
 
   const members = useMemo(() => list.filter((a) => familyIds.includes(a.steamid)), [list, familyIds]);
@@ -40,6 +42,42 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
 
   const A = useMemo(() => members.find((m) => m.steamid === cmpA) || members[0], [members, cmpA]);
   const B = useMemo(() => members.find((m) => m.steamid === cmpB) || members[1], [members, cmpB]);
+
+  const familyLib = useMemo(() => {
+    if (!members.length) return [];
+    const byApp = new Map();
+    for (const m of members) {
+      for (const g of m.games) {
+        const e = byApp.get(g.appid);
+        if (e) {
+          e.copies += 1;
+        } else {
+          byApp.set(g.appid, { ...g, copies: 1 });
+        }
+      }
+    }
+    return [...byApp.values()];
+  }, [members]);
+
+  const filteredLib = useMemo(() => {
+    const q = libQuery.trim().toLowerCase();
+    const list = q ? familyLib.filter((g) => g.name.toLowerCase().includes(q)) : familyLib;
+    const { key, dir } = libSort;
+    const d = dir === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const av = a[key], bv = b[key];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (typeof av === "number") return (av - bv) * d;
+      return String(av).localeCompare(String(bv)) * d;
+    });
+  }, [familyLib, libQuery, libSort]);
+
+  const cycleLibSort = (key) => {
+    setLibSort((prev) => prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "copies" ? "desc" : "asc" });
+  };
+  const libArrow = (key) => libSort.key === key ? (libSort.dir === "asc" ? " ↑" : " ↓") : "";
 
   return (
     <div className="view">
@@ -191,6 +229,43 @@ export default function FamilyView({ list, familyIds = [], onAddMember, onRemove
               )}
             </>
           )}
+
+          <h2 className="section-title">Family library ({familyLib.length} games)</h2>
+          <div className="toolbar">
+            <input
+              className="filter"
+              placeholder="Filter by name…"
+              value={libQuery}
+              onChange={(e) => setLibQuery(e.target.value)}
+            />
+            <span className="muted">{filteredLib.length} of {familyLib.length}</span>
+          </div>
+          <div className="table-scroll">
+          <table className="library compact">
+            <thead>
+              <tr>
+                <th>Game</th>
+                <th className={`num sortable${libSort.key === "copies" ? " sorted" : ""}`} onClick={() => cycleLibSort("copies")}>Copies{libArrow("copies")}</th>
+                <th className={`num sortable${libSort.key === "priceCents" ? " sorted" : ""}`} onClick={() => cycleLibSort("priceCents")}>Price{libArrow("priceCents")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredLib.map((g) => (
+                <tr key={g.appid}>
+                  <td>
+                    <div className="game-cell">
+                      {g.iconUrl ? <img className="game-icon" src={g.iconUrl} alt="" loading="lazy" /> : <div className="game-icon placeholder" />}
+                      <a href={g.storeUrl} target="_blank" rel="noreferrer" className="game-name">{g.name}</a>
+                    </div>
+                  </td>
+                  <td className="num"><span className="copies-badge" style={{ position: "static" }}>{g.copies}×</span></td>
+                  <td className="num">{g.priceFormatted || <span className="muted">–</span>}</td>
+                </tr>
+              ))}
+              {filteredLib.length === 0 && <tr><td colSpan={3} className="muted">No games found.</td></tr>}
+            </tbody>
+          </table>
+          </div>
         </>
       )}
     </div>
