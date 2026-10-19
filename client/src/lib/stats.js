@@ -81,7 +81,8 @@ export function valueStats(games) {
     .sort((a, b) => (b.playtimeForever || 0) - (a.playtimeForever || 0))
     .slice(0, N);
 
-  const lowPriced = games.filter((g) => g.lowestPriceCents != null);
+  // Only games Steam still sells, so this compares like-for-like with the total.
+  const lowPriced = games.filter((g) => g.priceCents != null && g.lowestPriceCents != null);
   const totalLowValueCents = lowPriced.reduce((s, g) => s + g.lowestPriceCents, 0);
   const savingsCents = games
     .filter((g) => g.priceCents != null && g.lowestPriceCents != null)
@@ -99,6 +100,7 @@ export function valueStats(games) {
     playedCount: played.length,
     neverPlayedCount: neverPlayed.length,
     freeCount: free.length,
+    offSteamCount: games.filter((g) => g.notOnSteam).length,
     avgCompletion,
     costPerHour,
     bestValues,

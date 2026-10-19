@@ -13,7 +13,7 @@ const CC = () => process.env.STEAM_COUNTRY_CODE || "us";
 const LANG = () => process.env.STEAM_LANGUAGE || "en";
 
 // Region-independent metadata (publisher/Metacritic/genres) changes rarely -> 30d.
-// Prices (from ITAD, per region) -> 6h. Achievements (per user) -> 6h.
+// Prices (Steam store, ITAD fallback, per region) -> 6h. Achievements (per user) -> 6h.
 const META_TTL = 30 * 24 * 60 * 60 * 1000;
 const PRICE_TTL = 6 * 60 * 60 * 1000;
 const ACH_TTL = 6 * 60 * 60 * 1000;
@@ -134,33 +134,102 @@ export async function getWishlistAppids(steamid) {
   return items.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0)).map((i) => i.appid);
 }
 
-// Batch name + current price + MSRP straight from Steam's store (no key, lenient
-// rate limit). Returns Map<appid, { name, priceCents, msrpCents }>.
-export async function getStoreItems(appids, cc) {
+// Steam's "best purchase option" is often a discounted bundle containing the game
+// (e.g. House Flipper + a DLC), not the game itself. Prefer the game's own package:
+// one named like the game, else best_purchase_option if it's a single-game package.
+// Packages that grant no games (currency packs) are skipped. A game only sold inside
+// another product (RE Resistance comes with RE3) gets no Steam price, so it can't
+// double-count; ITAD or "unpriced" handles it.
+const normName = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+function gamePurchaseOption(it) {
+  const pkgs = (it.purchase_options || []).filter(
+    (o) => o.packageid && (o.included_game_count ?? 1) > 0 && Number(o.final_price_in_cents) > 0,
+  );
+  const best = it.best_purchase_option;
+  return (
+    pkgs.find((o) => normName(o.purchase_option_name) === normName(it.name)) ||
+    (best?.packageid && (best.included_game_count ?? 1) <= 1 && Number(best.final_price_in_cents) > 0 ? best : null) ||
+    null
+  );
+}
+
+// { regularCents, currentCents } for a store item; 0/0 when free; null when
+// Steam doesn't sell it (delisted, or only purchasable inside a bundle/sub).
+function steamItemPrice(it) {
+  if (it.is_free) return { regularCents: 0, currentCents: 0 };
+  const opt = gamePurchaseOption(it);
+  if (!opt) return null;
+  const current = Number(opt.final_price_in_cents);
+  const regular = opt.original_price_in_cents != null ? Number(opt.original_price_in_cents) : current;
+  return { regularCents: regular, currentCents: current };
+}
+
+async function getStoreItemsRaw(appids, cc, onGroup) {
   const country = (cc || CC()).toUpperCase();
-  const out = new Map();
   for (const group of chunkArr(appids, 100)) {
     try {
       const input = {
         ids: group.map((a) => ({ appid: a })),
         context: { language: "english", country_code: country, steam_realm: 1 },
-        data_request: { include_basic_info: true },
+        data_request: { include_basic_info: true, include_all_purchase_options: true },
       };
       const data = await getJson(
         `${API}/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`,
       );
-      for (const it of data?.response?.store_items || []) {
-        const appid = it.id ?? it.appid;
-        const opt = it.best_purchase_option;
-        const final = opt?.final_price_in_cents != null ? Number(opt.final_price_in_cents) : it.is_free ? 0 : null;
-        const orig = opt?.original_price_in_cents != null ? Number(opt.original_price_in_cents) : final;
-        out.set(appid, { name: it.name || null, priceCents: final, msrpCents: orig });
-      }
+      onGroup(group, data?.response?.store_items || []);
     } catch {
       /* skip this group */
     }
   }
+}
+
+// Batch name + current price + MSRP straight from Steam's store (no key, lenient
+// rate limit). Returns Map<appid, { name, priceCents, msrpCents }>.
+export async function getStoreItems(appids, cc) {
+  const out = new Map();
+  await getStoreItemsRaw(appids, cc, (_group, items) => {
+    for (const it of items) {
+      const p = steamItemPrice(it);
+      out.set(it.id ?? it.appid, {
+        name: it.name || null,
+        priceCents: p?.currentCents ?? null,
+        msrpCents: p?.regularCents ?? null,
+      });
+    }
+  });
   return out;
+}
+
+// Steam prices for many appids. Returns Map<appid, { regularCents, currentCents } | null>;
+// null = Steam answered but doesn't sell it. Absent = that request failed (retry later).
+async function getSteamPrices(appids, cc) {
+  const out = new Map();
+  await getStoreItemsRaw(appids, cc, (group, items) => {
+    for (const a of group) out.set(a, null);
+    for (const it of items) out.set(it.id ?? it.appid, steamItemPrice(it));
+  });
+  return out;
+}
+
+// The batch store API gives prices without a currency code, so ask appdetails
+// once per region (using any appid Steam sells there). Cached; null if unknown.
+async function getRegionCurrency(cc, sampleAppid) {
+  const region = (cc || CC()).toLowerCase();
+  const cached = await cacheGet("currency", region, META_TTL);
+  if (cached !== undefined) return cached;
+  if (sampleAppid == null || storeInCooldown()) return null;
+  try {
+    const data = await getJson(
+      `${STORE}/appdetails?appids=${sampleAppid}&cc=${region}&filters=price_overview`,
+      { retries: 1, retryStatuses: [429, 403] },
+    );
+    const currency = data?.[sampleAppid]?.data?.price_overview?.currency || null;
+    if (currency) await cacheSet("currency", region, currency);
+    return currency;
+  } catch (err) {
+    if (err?.status === 403 || err?.status === 429) tripStoreCooldown();
+    return null;
+  }
 }
 
 // The large background equipped on the full Steam profile page (distinct from
@@ -282,56 +351,66 @@ async function getReviewScores(appids) {
   return result;
 }
 
-// Prices for the whole library, sourced from ITAD in a few batched calls
-// (bulk appid->id lookup, then batched price fetch). Cached per region+appid.
-// Returns Map<appid, { priceCents, priceFormatted, currency }>.
+// Prices for the whole library. The game's worth is its regular (non-sale) price
+// on Steam's own store, matching what Steam/SteamDB show. Games Steam doesn't sell
+// (delisted, betas, add-ons bundled with another game) stay unpriced and are flagged
+// notOnSteam. ITAD supplies all-time lows. Cached per region+appid.
+// Returns Map<appid, { priceCents, priceFormatted, currency, notOnSteam, ... }>.
 async function getLibraryPrices(appids, cc, fresh = false) {
   const region = (cc || CC()).toLowerCase();
   const result = new Map();
   const missing = [];
 
   for (const a of appids) {
-    const cached = fresh ? undefined : await cacheGet("price", `${region}:${a}`, PRICE_TTL);
+    const cached = fresh ? undefined : await cacheGet("price2", `${region}:${a}`, PRICE_TTL);
     if (cached !== undefined) result.set(a, cached);
     else missing.push(a);
   }
-  if (!missing.length || !itadConfigured()) return result;
+  if (!missing.length) return result;
 
-  try {
-    const idMap = await bulkLookupAppids(missing); // appid -> itadId | null (absent = lookup failed)
-    const ids = [...new Set([...idMap.values()].filter(Boolean))];
-    const byItad = await bulkPricesByItadIds(ids, region.toUpperCase());
+  const steam = await getSteamPrices(missing, region); // appid -> price | null (absent = request failed)
 
-    const build = (p) => {
-      const cents = p ? p.regularCents ?? p.priceCents ?? null : null; // regular = the game's "worth"
-      const lowCents = p?.lowCents ?? null;
-      return {
-        priceCents: cents,
-        priceFormatted: fmtMoney(cents, p?.currency),
-        currency: p?.currency ?? null,
-        lowestPriceCents: lowCents,
-        lowestPriceFormatted: fmtMoney(lowCents, p?.currency),
-      };
-    };
-
-    for (const a of missing) {
-      if (!idMap.has(String(a))) continue; // lookup failed for this one — don't cache, retry next load
-      const itadId = idMap.get(String(a));
-      if (itadId === null) {
-        // Genuinely not on ITAD — a stable answer, safe to cache.
-        const entry = build(null);
-        result.set(a, entry);
-        await cacheSet("price", `${region}:${a}`, entry);
-        continue;
-      }
-      const p = byItad.get(itadId);
-      if (p === undefined) continue; // price fetch didn't cover this id (rate-limited chunk) — retry
-      const entry = build(p);
-      result.set(a, entry);
-      await cacheSet("price", `${region}:${a}`, entry);
+  // ITAD (all-time lows): appid -> itadId | null (absent = lookup failed), then itadId -> price info.
+  let idMap = new Map();
+  let byItad = new Map();
+  if (itadConfigured()) {
+    try {
+      idMap = await bulkLookupAppids(missing);
+      const ids = [...new Set([...idMap.values()].filter(Boolean))];
+      byItad = await bulkPricesByItadIds(ids, region.toUpperCase());
+    } catch {
+      // ITAD hiccup: Steam prices still apply; lows retry next load.
     }
-  } catch {
-    // ITAD hiccup: leave the missing ones absent; they retry next load.
+  }
+
+  const sample = missing.find((a) => steam.get(a)?.currentCents > 0);
+  const currency =
+    (await getRegionCurrency(region, sample)) || [...byItad.values()].find((p) => p.currency)?.currency || null;
+
+  for (const a of missing) {
+    const s = steam.get(a);
+    const itadId = idMap.get(String(a));
+    const p = itadId ? byItad.get(itadId) : undefined;
+
+    const cents = s?.regularCents ?? null;
+    const cur = currency || p?.currency || null;
+    const lowCents = p?.lowCents ?? null;
+    const entry = {
+      priceCents: cents,
+      priceFormatted: fmtMoney(cents, cur),
+      currency: cur,
+      notOnSteam: s === null,
+      lowestPriceCents: lowCents,
+      lowestPriceFormatted: fmtMoney(lowCents, cur),
+    };
+    result.set(a, entry);
+
+    // Cache only definitive answers: Steam responded, ITAD either isn't configured,
+    // says "not listed", or returned this game's lows, and the currency is known.
+    const steamDone = steam.has(a);
+    const itadDone = !itadConfigured() || itadId === null || (itadId && p !== undefined);
+    const curKnown = cur != null || (cents == null && lowCents == null);
+    if (steamDone && itadDone && curKnown) await cacheSet("price2", `${region}:${a}`, entry);
   }
   return result;
 }
@@ -453,11 +532,11 @@ export async function getRarestAchievements(steamid, limit = 24) {
 }
 
 // Orchestrate: owned games -> enrich with region-independent meta (Steam store),
-// ITAD-sourced prices (batched), and per-user achievement completion.
+// prices (Steam store, ITAD fallback; batched), and per-user achievement completion.
 export async function buildLibrary(steamid, { onProgress, cc, fresh = false } = {}) {
   const games = await getOwnedGames(steamid);
 
-  // Prices (ITAD) and Steam review scores (store API), both batched.
+  // Prices (Steam store + ITAD) and Steam review scores (store API), both batched.
   const appids = games.map((g) => g.appid);
   const [prices, reviews] = await Promise.all([
     getLibraryPrices(appids, cc, fresh),
@@ -498,6 +577,7 @@ export async function buildLibrary(steamid, { onProgress, cc, fresh = false } = 
           lowestPriceCents: price?.lowestPriceCents ?? null,
           lowestPriceFormatted: price?.lowestPriceFormatted ?? null,
           currency: price?.currency ?? null,
+          notOnSteam: price?.notOnSteam ?? false,
           reviewPercent: reviews.get(g.appid)?.percent ?? null,
           reviewLabel: reviews.get(g.appid)?.label ?? null,
           reviewCount: reviews.get(g.appid)?.count ?? null,

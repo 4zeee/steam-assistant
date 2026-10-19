@@ -9,7 +9,7 @@ const COL_BY_KEY = Object.fromEntries(COLUMNS.map((c) => [c.key, c]));
 
 const EXPORT_FIELDS = [
   "appid", "name", "publisher", "developer", "priceFormatted", "priceCents",
-  "currency", "metacritic", "completion", "playtimeHours", "genres", "releaseDate",
+  "currency", "notOnSteam", "metacritic", "completion", "playtimeHours", "genres", "releaseDate",
 ];
 
 function download(filename, text, type) {
@@ -105,7 +105,7 @@ export default function ValueView({ account, currency = "USD" }) {
         <StatCard
           label="Total library value"
           value={fmt(s.totalValueCents)}
-          sub={`${s.pricedCount} priced · ${s.freeCount} free`}
+          sub={`${s.pricedCount} priced · ${s.freeCount} free${s.offSteamCount ? ` · ${s.offSteamCount} not sold on Steam` : ""}`}
           accent="var(--accent)"
         />
         <StatCard
